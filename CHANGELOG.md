@@ -4,6 +4,12 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.67.1 — 2026-12-28
+
+- Fixed: the party fought far slower while the game was in a background tab. It now keeps full speed, auto-attack included. If the computer sleeps or the browser freezes the tab, the party fights for up to 5 minutes of the gap, and the rest pays idle gold as time away
+- Fixed: text inside an imported save file could run as code in your browser. It is now only ever shown as text
+- Fixed: a hero with a quotation mark in their name couldn't buy upgrades
+
 ## v2.67.0 — 2026-10-13
 
 - Enchanting, once the Guild Hall is open. Click any equipped item and choose Enchant to add one stat bonus to it. The dialog lists every stat it can roll, with each one's chance and value

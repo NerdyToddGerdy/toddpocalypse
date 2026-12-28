@@ -1,3 +1,5 @@
+import { GameClock, STEP_MS } from "./clock.js";
+import { cleanSave, esc } from "./save-text.js";
 import {
   ACHIEVEMENTS,
   type AchievementUnlock,
@@ -274,7 +276,10 @@ let lastEnrageStacks = -1;
 const fullLog: string[] = []; // persistent combat log history (last 200 entries)
 const flashStartTimes = new Map<string, number>(); // "ci:slot" → ms timestamp when flash began
 let autoAttackEnabled = localStorage.getItem("autoAttack") === "1";
-let autoAttackIntervalId: number | undefined;
+/** Enabled and unlocked: the game loop strikes once per AUTO_ATTACK_STEPS. */
+let autoAttackRunning = false;
+let autoAttackSteps = 0;
+const AUTO_ATTACK_STEPS = 1000 / STEP_MS;
 let lastTickSaveTime = 0;
 const TICK_SAVE_INTERVAL_MS = 5000;
 // ReturnType<> rather than number: with @types/node loaded (for the build
@@ -291,26 +296,35 @@ function $(id: string): HTMLElement {
   return el;
 }
 
-/** Invokes a GameState method, re-renders with the returned JSON, and auto-saves.
- *  Tick calls are throttled to one save per TICK_SAVE_INTERVAL_MS; all other actions save immediately. */
 /** Type guard for equipment slot strings read from data-* attributes. */
 function isSlot(s: string): s is Slot {
   return (SLOTS as readonly string[]).includes(s);
 }
 
+/** Saves if the last timed save was TICK_SAVE_INTERVAL_MS ago or more. */
+function autosave(): void {
+  const now = Date.now();
+  if (now - lastTickSaveTime < TICK_SAVE_INTERVAL_MS) return;
+  lastTickSaveTime = now;
+  saveGame().catch(e => console.error("saveGame:", e));
+}
+
+/** Shows the player an unexpected error, and logs it. */
+function reportError(where: string, e: unknown): void {
+  appendLog(getSprite("⚠") + " " + esc(e instanceof Error ? e.message : String(e)));
+  console.error(where, e);
+}
+
+/** Invokes a GameState method for a player's action, re-renders, and saves. */
 function call<K extends GameAction>(method: K, ...args: Parameters<GameState[K]>): void {
   if (!game) return;
   try {
     (game[method] as (...a: Parameters<GameState[K]>) => string).apply(game, args);
     render(game.getState());
-    const now = Date.now();
-    if (method !== "tick" || now - lastTickSaveTime >= TICK_SAVE_INTERVAL_MS) {
-      lastTickSaveTime = now;
-      saveGame().catch(e => console.error("saveGame:", e));
-    }
+    lastTickSaveTime = Date.now();
+    saveGame().catch(e => console.error("saveGame:", e));
   } catch (e: unknown) {
-    appendLog(getSprite("⚠") + " " + (e instanceof Error ? e.message : String(e)));
-    console.error(method, e);
+    reportError(method, e);
   }
 }
 
@@ -802,7 +816,7 @@ function renderParty(state: GameStateDict): void {
   <div class="char-header">
     <div class="char-header-left">
       <div class="char-class">${c.character_class} <span class="char-level">Lv ${c.level}</span></div>
-      <div class="char-name" data-char="${charJson}">${c.name}</div>
+      <div class="char-name" data-char="${charJson}">${esc(c.name)}</div>
       <div class="char-dps" data-dps="${ci}">${(c.dps * upgMult).toFixed(1)} DPS</div>
       <div class="char-crit">${critLabel(state.dps_breakdown?.heroes[ci]?.crit)}</div>
       <div class="char-gear-row">${charGearRowHTML(c.equipment, ci)}</div>
@@ -1100,7 +1114,7 @@ function renderStash(state: GameStateDict): void {
     return;
   }
   const multiChar = partyNames.length > 1;
-  const charOptions = partyNames.map((name, ci) => `<option value="${ci}">${name}</option>`).join("");
+  const charOptions = partyNames.map((name, ci) => `<option value="${ci}">${esc(name)}</option>`).join("");
   container.innerHTML = stash.map((item, idx) => {
     const qc = qualityClass(item.quality);
     const statsText = formatLootStats("", item.stats ?? {});
@@ -1149,14 +1163,14 @@ function renderUpgrades(state: GameStateDict): void {
               </div>
               <button class="upgrade-btn"
                   data-action="upgrade"
-                  data-char="${c.name}"
+                  data-char="${esc(c.name)}"
                   data-type="${utype}"
                   data-cost="${u.cost}">${formatGold(u.cost)}</button>
             </div>`;
           })
           .join("");
         return `<div class="upgrade-card">
-          <div class="upgrade-char-name">${c.name}</div>
+          <div class="upgrade-char-name">${esc(c.name)}</div>
           ${rows}
         </div>`;
       })
@@ -1178,7 +1192,7 @@ function renderUpgrades(state: GameStateDict): void {
       for (let i = 0; i < CHUNK; i++) {
         const c = chunk[i];
         gridHtml += c
-          ? `<div class="ug-char-header">${c.name.split(" ")[0]}</div>`
+          ? `<div class="ug-char-header">${esc(c.name.split(" ")[0])}</div>`
           : `<div class="ug-char-header ug-empty-header"></div>`;
       }
 
@@ -1301,7 +1315,7 @@ function renderHallOfFame(retiredHeroes: RetiredHero[]): void {
     <div class="hof-entry">
       <span class="hof-rank">#${i + 1}</span>
       <div class="hof-info">
-        <span class="hof-name">${h.name}</span>
+        <span class="hof-name">${esc(h.name)}</span>
         <span class="hof-class">${h.characterClass}</span>
       </div>
       <div class="hof-stats">
@@ -2317,7 +2331,7 @@ function renderArtifactModalBody(state: GameStateDict): void {
     const charSlotOptions = party.map((c, ci) => {
       const slots: (ArtifactInstance | null)[] = c.artifact_slots ?? [null, null, null];
       return slots.map((s, si) =>
-        s ? "" : `<option value="${ci}:${si}">${c.name} — slot ${si + 1}</option>`
+        s ? "" : `<option value="${ci}:${si}">${esc(c.name)} — slot ${si + 1}</option>`
       ).join("");
     }).join("");
     const hasOpenSlot = charSlotOptions.includes("<option");
@@ -2339,7 +2353,7 @@ function renderArtifactModalBody(state: GameStateDict): void {
   }
 
   const subTitle = isEquipped
-    ? `Equipped on ${charName}, slot ${artifactModalSlotIdx + 1}`
+    ? `Equipped on ${esc(charName)}, slot ${artifactModalSlotIdx + 1}`
     : `${inv.filter(a => a.id === artifactModalArtId).length} in inventory`;
 
   el.innerHTML = `
@@ -2968,7 +2982,7 @@ function renderLog(state: GameStateDict): void {
   if (newKey !== logKey) {
     logKey = newKey;
     const lines = [...state.log].reverse();
-    $("combat-log").innerHTML = lines.map((l) => `<div class="log-line">${l}</div>`).join("");
+    $("combat-log").innerHTML = lines.map((l) => `<div class="log-line">${esc(l)}</div>`).join("");
   }
   // Accumulate new entries into fullLog (dedupe by checking against last entry)
   for (const line of state.log) {
@@ -3755,8 +3769,8 @@ function saveConflictStats(d: GameStateDict): string {
 function promptSaveConflict(localRaw: string, cloudRaw: string): Promise<string> {
   const localDict = JSON.parse(localRaw) as GameStateDict;
   const cloudDict = JSON.parse(cloudRaw) as GameStateDict;
-  $("conflict-local-stats").innerHTML = saveConflictStats(localDict);
-  $("conflict-cloud-stats").innerHTML = saveConflictStats(cloudDict);
+  $("conflict-local-stats").innerHTML = saveConflictStats(cleanSave(localDict));
+  $("conflict-cloud-stats").innerHTML = saveConflictStats(cleanSave(cloudDict));
   $("save-conflict-modal").classList.add("open");
   return new Promise(resolve => {
     document.getElementById("conflict-use-local")!.onclick = () => {
@@ -3812,7 +3826,47 @@ async function initAuth(): Promise<GameStateDict | null> {
   }
 }
 
-/** Creates a fresh GameState, clears any existing save, and starts the 100ms game loop. */
+/**
+ * Runs the game time that has passed since the last call, then draws once.
+ * Usually one step; many when the browser has been throttling a hidden tab.
+ */
+function runElapsed(clock: GameClock): void {
+  if (!game) return;
+  const { steps, awayMs } = clock.advance(Date.now());
+  if (steps === 0) return;
+  try {
+    // Each step's snapshot carries only its own unlocks, so gather them for the one draw.
+    const unlocks: AchievementUnlock[] = [];
+    for (let i = 0; i < steps; i++) {
+      game.tick(STEP_MS / 1000);
+      unlocks.push(...game.getState().pending_achievements);
+      if (autoAttackRunning && ++autoAttackSteps >= AUTO_ATTACK_STEPS) {
+        autoAttackSteps = 0;
+        game.click(true);
+        unlocks.push(...game.getState().pending_achievements);
+      }
+    }
+    if (awayMs > 0) {
+      const welcome = welcomeBackLine(game.applyOfflineProgress(awayMs), awayMs);
+      if (welcome) game.log.push(welcome);
+      game.respond();
+    }
+    render({ ...game.getState(), pending_achievements: unlocks });
+    autosave();
+  } catch (e: unknown) {
+    reportError("tick", e);
+  }
+}
+
+/** Starts the game loop, replacing any that is running. */
+function startGameLoop(): void {
+  clearInterval(gameLoopId);
+  const clock = new GameClock(Date.now());
+  gameLoopId = setInterval(() => runElapsed(clock), STEP_MS);
+  applyAutoAttackState();
+}
+
+/** Creates a fresh GameState, clears any existing save, and starts the game loop. */
 function startGame(name: string, characterClass: string): void {
   $("creation-overlay").style.display = "none";
   switchLeftColSub("party");
@@ -3824,9 +3878,7 @@ function startGame(name: string, characterClass: string): void {
     game = new GameState(name, characterClass);
     render(JSON.parse(game.respond()));
   }
-  clearInterval(gameLoopId);
-  gameLoopId = setInterval(() => { call("tick", 0.1); }, 100);
-  applyAutoAttackState();
+  startGameLoop();
 }
 
 /** Restores a GameState from a saved snapshot, hides the creation overlay, and starts the game loop. */
@@ -3848,9 +3900,7 @@ function continueGame(saved: GameStateDict): void {
   }
 
   render(JSON.parse(game.respond()));
-  clearInterval(gameLoopId);
-  gameLoopId = setInterval(() => { call("tick", 0.1); }, 100);
-  applyAutoAttackState();
+  startGameLoop();
 }
 
 function isAutoAttackUnlocked(): boolean {
@@ -3869,18 +3919,15 @@ function updateAutoAttackButton(): void {
   btn.classList.toggle("active", autoAttackEnabled && unlocked);
   if (!unlocked && autoAttackEnabled) {
     autoAttackEnabled = false;
+    autoAttackRunning = false;
     localStorage.setItem("autoAttack", "0");
-    clearInterval(autoAttackIntervalId);
-    autoAttackIntervalId = undefined;
   }
 }
 
 function applyAutoAttackState(): void {
   updateAutoAttackButton();
-  clearInterval(autoAttackIntervalId);
-  autoAttackIntervalId = autoAttackEnabled && isAutoAttackUnlocked()
-    ? setInterval(() => { if (game) call("click", true); }, 1000) as unknown as number
-    : undefined;
+  autoAttackRunning = autoAttackEnabled && isAutoAttackUnlocked();
+  autoAttackSteps = 0;
 }
 
 function initPartyGearToggle(): void {
@@ -4586,7 +4633,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const logHistoryModal:HTMLElement = $("log-history-modal");
   document.getElementById("log-history-btn")?.addEventListener("click", () => {
     const body = $("log-history-body");
-    body.innerHTML = [...fullLog].reverse().map(l => `<div class="log-line">${l}</div>`).join("") || `<div class="log-line" style="color:var(--parchment-dim)">No history yet.</div>`;
+    body.innerHTML = [...fullLog].reverse().map(l => `<div class="log-line">${esc(l)}</div>`).join("") || `<div class="log-line" style="color:var(--parchment-dim)">No history yet.</div>`;
     logHistoryModal.classList.add("open");
   });
   document.getElementById("log-history-close")?.addEventListener("click", () => {

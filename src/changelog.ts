@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.67.0";
+export const VERSION = "v2.67.1";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,15 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.67.1",
+    date: "2026-12-28",
+    changes: [
+      "Fixed: the party fought far slower while the game was in a background tab. It now keeps full speed, auto-attack included. If the computer sleeps or the browser freezes the tab, the party fights for up to 5 minutes of the gap, and the rest pays idle gold as time away",
+      "Fixed: text inside an imported save file could run as code in your browser. It is now only ever shown as text",
+      "Fixed: a hero with a quotation mark in their name couldn't buy upgrades",
+    ],
+  },
   {
     version: "v2.67.0",
     date: "2026-10-13",

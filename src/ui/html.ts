@@ -3,6 +3,7 @@
  * Nothing in this module may touch the DOM (`document`/`window`) — these functions
  * take serialized state and return markup strings, which keeps them unit-testable.
  */
+import { esc } from "../save-text.js";
 import {
   type AchievementReward,
   type Factor,
@@ -261,7 +262,7 @@ export function charMiniHeader(c: CharDict): string {
   return `<div class="char-mini-header">
     <img class="char-mini-sprite" src="${heroImg}" alt="${c.character_class}">
     <div class="char-mini-info">
-      <div class="char-mini-name">${c.name}</div>
+      <div class="char-mini-name">${esc(c.name)}</div>
       <div class="char-mini-class">${c.character_class} · <span class="char-level">Lv ${c.level}</span></div>
       <div class="char-mini-dps">${c.dps.toFixed(1)} DPS</div>
       <div class="char-mini-bars">
@@ -363,7 +364,7 @@ export function buildCharTooltipHTML(c: CharDictWithEffectiveDps): string {
   const heroImg = HERO_IMG[c.character_class] ?? HERO_IMG.fighter;
   return `
     <img class="tt-hero-portrait" src="${heroImg}" alt="${c.character_class}">
-    <span class="tt-name">${c.name}</span>
+    <span class="tt-name">${esc(c.name)}</span>
     <div class="tt-rarity" style="color:var(--parchment-dim);text-transform:none;font-weight:400">Lv${c.level} ${c.character_class}</div>
     <div class="tt-divider"></div>
     <div class="tt-stats">${rows}</div>
@@ -378,7 +379,7 @@ export function buildPartyTooltipHTML(party: CharDictWithEffectiveDps[]): string
   const totalHp   = party.reduce((s, c) => s + Math.ceil(c.health), 0);
   const totalMaxHp = party.reduce((s, c) => s + c.max_health, 0);
   const members = party.map(c =>
-    `<div class="tt-stat-row"><span class="tt-stat-label">${c.name}</span><span class="tt-stat-val" style="color:var(--parchment-dim);font-weight:400">Lv${c.level} ${c.character_class}</span></div>`
+    `<div class="tt-stat-row"><span class="tt-stat-label">${esc(c.name)}</span><span class="tt-stat-val" style="color:var(--parchment-dim);font-weight:400">Lv${c.level} ${c.character_class}</span></div>`
   ).join("");
   return `
     <span class="tt-name">Your Party</span>
@@ -448,11 +449,6 @@ export function buildActiveSkillTooltipHTML(skillId: string, skillState?: { rema
     ? `<div class="skill-tooltip-stack">${skillState!.heroes} ${SKILL_DEFS[skillId]?.class}s: ${Math.round(extra * SKILL_STACK_COOLDOWN_CUT * 100)}% shorter cooldown, ${Math.round(extra * SKILL_STACK_POWER * 100)}% stronger</div>`
     : "";
   return `<div class="skill-tooltip"><div class="skill-tooltip-name">${name}</div><div class="skill-tooltip-desc">${desc}</div><div class="skill-tooltip-cd">Cooldown: ${cooldownKills} kills</div>${stackLine}${statusLine}</div>`;
-}
-
-/** Escapes text for HTML. */
-function esc(t: string): string {
-  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /** A multiplier as the player reads it: ×1.2, ×2, ×1.12. */
@@ -571,10 +567,10 @@ export function mobileUpgradeButton(o: { charName: string; utype: string; label:
   const meta = `Lv ${o.level}${o.bonus ? ` ${o.bonus}` : ""}`;
   return `<button class="upgrade-btn ug-btn"
       data-action="upgrade"
-      data-char="${o.charName}"
+      data-char="${esc(o.charName)}"
       data-type="${o.utype}"
       data-cost="${o.cost}"
-      title="${o.label} — ${o.charName} (Lv ${o.level})">${formatGold(o.cost)}<span class="ug-btn-meta">${meta}</span></button>`;
+      title="${o.label} — ${esc(o.charName)} (Lv ${o.level})">${formatGold(o.cost)}<span class="ug-btn-meta">${meta}</span></button>`;
 }
 
 /** Browser tab title: progress first, so it can be read from another tab. */
@@ -890,7 +886,7 @@ export function enemyPortraitSrc(name: string): string {
 /** "Aldric, level 29 fighter, best floor 44" — what a slot holds, in words. */
 function slotMeta(s: Extract<SlotInfo, { name: string }>): string {
   const parts: string[] = [];
-  if (s.summary) parts.push(`${esc(s.summary.hero)}, level ${s.summary.level} ${esc(s.summary.cls)}, best floor ${s.summary.best}`);
+  if (s.summary) parts.push(`${esc(s.summary.hero)}, level ${esc(String(s.summary.level))} ${esc(s.summary.cls)}, best floor ${esc(String(s.summary.best))}`);
   if (s.updatedAt) parts.push(`Saved ${new Date(s.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`);
   return parts.join(". ");
 }

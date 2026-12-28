@@ -1,3 +1,4 @@
+import { cleanSave } from "./save-text.js";
 import { defaultRng, newId, type RNG } from "./rng.js";
 import { Character, type Rune } from "./character.js";
 import { getConstellationBonuses, CONSTELLATION_NODE_DEFS, type ConstellationBonuses } from "./constellations.js";
@@ -2685,7 +2686,8 @@ export class GameState {
   }
 
   /** Reconstructs a GameState from a serialized snapshot. */
-  static fromDict(d: GameStateDict): GameState {
+  static fromDict(raw: GameStateDict): GameState {
+    const d = cleanSave(raw);
     const gs = new GameState();
     gs.party.team = [];
     gs.upgrades = {};

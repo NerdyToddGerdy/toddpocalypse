@@ -137,7 +137,9 @@ Done in v2.49.0 (#74). §5.4: "Show the roll, show the modifier, show the table 
   It also says when a hero deals nothing because no gear is equipped, a rule that was invisible
   before.
 - **Time away**: the welcome-back line says plainly that the party doesn't fight offline, and
-  when the 8-hour idle cap cut earnings short.
+  when the 8-hour idle cap cut earnings short. An open game in a background tab is not time away: it
+  fights at full speed. A gap over 5 minutes (a sleeping computer) counts as time away from there on
+  (`src/clock.ts`).
 
 **The numbers shown are the numbers rolled.** Combat and the breakdown read the same labelled
 helpers (`heroFactors`, `critFor`, `partyFactors`, `dropChanceBreakdown`, `qualityOdds`), and
