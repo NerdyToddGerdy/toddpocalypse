@@ -4,6 +4,12 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.69.0 — 2026-12-30
+
+- Borders now frame the whole fight, not just the portrait. On phones they run the full width of the screen
+- Every enemy has a border that matches its name: a Venomous Spider's is a snake, a Rotting Zombie's is dead wood and mushrooms. Before, only bosses had one
+- A boss's border closes in when it arrives, an elite's glows violet, and either one burns when it enrages. Enemies are brighter against the dark
+
 ## v2.68.0 — 2026-12-30
 
 - Your party fights while you're away. With the game closed or your phone asleep, it holds the deepest floor it can clear safely, at quarter speed, for up to 8 hours. It brings back XP, gold and up to a chestful of loot. It never descends or falls without you. A party with no gear still can't fight without you

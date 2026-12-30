@@ -960,3 +960,11 @@ export function saveSlotsHTML(slots: SlotInfo[], active: number): string {
       </li>`;
   }).join("");
 }
+
+/**
+ * Which stage frame an enemy's name calls for: its first word, or the second after
+ * "The" (bosses) or "Elite". The frames are public/frame_*.png and public/scene_*.png.
+ */
+export function enemyFrame(name: string): string {
+  return name.replace(/^(The|Elite) /, "").split(" ")[0].toLowerCase();
+}
