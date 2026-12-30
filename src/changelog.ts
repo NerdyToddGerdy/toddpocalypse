@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.69.1";
+export const VERSION = "v2.69.2";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,14 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.69.2",
+    date: "2026-12-30",
+    changes: [
+      "Borders are for bosses only again. Ordinary enemies and elites stand in the open between the torches, and larger",
+      "Each boss's border now matches exactly on its left and right sides",
+    ],
+  },
   {
     version: "v2.69.1",
     date: "2026-12-30",

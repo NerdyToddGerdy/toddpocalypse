@@ -4,6 +4,11 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.69.2 — 2026-12-30
+
+- Borders are for bosses only again. Ordinary enemies and elites stand in the open between the torches, and larger
+- Each boss's border now matches exactly on its left and right sides
+
 ## v2.69.1 — 2026-12-30
 
 - Fixed: on shorter phone screens the enemy kept its small portrait and border. Any phone held upright now gets the full-width scene

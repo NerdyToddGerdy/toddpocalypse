@@ -1,4 +1,4 @@
-import { BOSS_TITLES, ENEMY_ADJECTIVES } from "./data/enemies.js";
+import { BOSS_TITLES } from "./data/enemies.js";
 import {
   ACHIEVEMENTS,
   type AchievementUnlock,
@@ -116,7 +116,7 @@ import {
   buildLootOddsHTML,
   awaitingFirstStrike,
   firstStepsHint,
-  enemyFrame,
+  bossFrame,
   heroDps,
   welcomeBackLine,
   buildReturnToTownHTML,
@@ -223,10 +223,10 @@ function applyTheme(theme: Theme): void {
 /** Phones on the Party view give the enemy a wide stage; style.css switches the frames on the same query. */
 const WIDE_STAGE = "(max-width: 1023px) and (min-height: 501px)";
 
-/** Fetches the stage frames this screen shows most, so an enemy never arrives before its frame. */
+/** Fetches the boss frames this screen shows most, so a boss never arrives before its frame. */
 function preloadFrames(): void {
   const kind = window.matchMedia(WIDE_STAGE).matches ? "scene" : "frame";
-  for (const name of new Set([...ENEMY_ADJECTIVES, ...BOSS_TITLES])) {
+  for (const name of BOSS_TITLES) {
     new Image().src = `${kind}_${name.toLowerCase()}.png`;
   }
 }
@@ -376,18 +376,21 @@ function render(state: GameStateDict): void {
   enemyPanel.classList.toggle("boss-enemy", enemy.is_boss);
   const portraitWrap = document.getElementById("monster-portrait-wrap")!;
   const portraitInner = document.getElementById("portrait-inner")!;
-  // Every enemy has a portrait and the frame its name calls for, so the stage keeps
-  // one shape. Its light tells elites and bosses apart; a boss's arrival animates.
+  // Every enemy has a portrait, so the stage keeps one shape. Only a boss has a frame,
+  // chosen by its title, and its arrival animates; an elite gets its own light.
   const kind = enemy.is_boss ? "boss" : enemy.is_elite ? "elite" : "normal";
   const portraitKey = `${enemy.name}|${kind}`;
   if (portraitKey !== lastPortraitKey) {
     const bossArrives = kind === "boss" && !lastPortraitKey.endsWith("|boss");
     lastPortraitKey = portraitKey;
     ($("monster-portrait") as HTMLImageElement).src = enemyPortraitSrc(enemy.name);
-    const frame = enemyFrame(enemy.name);
+    const frame = kind === "boss" ? bossFrame(enemy.name) : "";
     portraitWrap.dataset.frame = frame;
-    ($("stage-frame-tall") as HTMLImageElement).src = `frame_${frame}.png`;
-    ($("stage-frame-wide") as HTMLImageElement).src = `scene_${frame}.png`;
+    for (const [id, art] of [["stage-frame-tall", "frame"], ["stage-frame-wide", "scene"]]) {
+      const img = $(id) as HTMLImageElement;
+      if (frame) img.src = `${art}_${frame}.png`;
+      else img.removeAttribute("src");
+    }
     if (bossArrives) {
       portraitWrap.classList.remove("boss-entering");
       void portraitWrap.offsetWidth;

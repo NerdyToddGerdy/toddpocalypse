@@ -71,8 +71,8 @@ data/          the game's tables as typed data (§6, #61) — classes, gear, ene
 
 - `index.html` — page chrome, character creation overlay, panels
 - `style.css` — all styling except the palette
-- `frame_*.png`, `scene_*.png` — the tall and wide frames round the enemy, one per name in
-  `ENEMY_ADJECTIVES` and `BOSS_TITLES`. Generated: edit the art in `art/borders/` or the cuts in
+- `frame_*.png`, `scene_*.png` — the tall and wide frames round a boss, one per name in
+  `BOSS_TITLES`; ordinary enemies and elites have none, by the owner's decision. Generated: edit the art in `art/borders/` or the cuts in
   `scripts/scene-borders.py`, then run that script
 
 The palette is `src/ui/theme/tokens.css` (franchise bible §3, #52): the §3 tokens plus this title's
