@@ -142,6 +142,7 @@ import {
 } from "./ui/html.js";
 import { initDialogs } from "./ui/dialogs.js";
 import { DEFAULT_THEME, resolveTheme, type Theme } from "./theme.js";
+import { parseSave } from "./save-text.js";
 import { loadMusicSettings, MusicPlayer, MUSIC_URL, saveMusicSettings, type MusicAudioContext } from "./audio.js";
 
 // Record: Descriptions for the Heroes
@@ -3723,7 +3724,7 @@ function initSaveSlots(): void {
 function loadSave(): GameStateDict | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? (JSON.parse(raw) as GameStateDict) : null;
+    return raw ? parseSave(raw) : null;
   } catch {
     return null;
   }
@@ -3772,8 +3773,8 @@ function saveConflictStats(d: GameStateDict): string {
 
 /** Shows the save-conflict modal and resolves with the chosen save JSON string. */
 function promptSaveConflict(localRaw: string, cloudRaw: string): Promise<string> {
-  const localDict = JSON.parse(localRaw) as GameStateDict;
-  const cloudDict = JSON.parse(cloudRaw) as GameStateDict;
+  const localDict = parseSave(localRaw);
+  const cloudDict = parseSave(cloudRaw);
   $("conflict-local-stats").innerHTML = saveConflictStats(localDict);
   $("conflict-cloud-stats").innerHTML = saveConflictStats(cloudDict);
   $("save-conflict-modal").classList.add("open");
@@ -3808,9 +3809,9 @@ async function initAuth(): Promise<GameStateDict | null> {
   const cloudRaw = cloudResult.data;
 
   try {
-    const cloudDict = JSON.parse(cloudRaw) as GameStateDict;
+    const cloudDict = parseSave(cloudRaw);
     const localRaw = localStorage.getItem(SAVE_KEY);
-    const localDict: GameStateDict | null = localRaw ? JSON.parse(localRaw) as GameStateDict : null;
+    const localDict: GameStateDict | null = localRaw ? parseSave(localRaw) : null;
 
     let chosenRaw = cloudRaw;
 
@@ -3823,7 +3824,7 @@ async function initAuth(): Promise<GameStateDict | null> {
     }
 
     localStorage.setItem(SAVE_KEY, chosenRaw);
-    return JSON.parse(chosenRaw) as GameStateDict;
+    return parseSave(chosenRaw);
   } catch {
     return null;
   }

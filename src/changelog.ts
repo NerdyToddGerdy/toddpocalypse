@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.70.0";
+export const VERSION = "v2.70.1";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,13 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.70.1",
+    date: "2026-12-30",
+    changes: [
+      "Fixed: a save file from someone else could carry hidden code in its names. Names in a save are now only ever shown as text",
+    ],
+  },
   {
     version: "v2.70.0",
     date: "2026-12-30",
