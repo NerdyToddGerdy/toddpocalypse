@@ -748,7 +748,7 @@ main {
     border-radius: 4px;
 }
 
-/* The frame round the whole stage, chosen by the enemy's name. Built by scripts/scene-borders.py. */
+/* The frame round a boss's whole stage, chosen by its title. Built by scripts/scene-borders.py. */
 .stage-frame {
     position: absolute;
     inset: 0;
@@ -759,8 +759,7 @@ main {
     image-rendering: pixelated;
     pointer-events: none;
 }
-#stage-frame-wide { display: none; }
-#enemy-panel.elite-enemy .stage-frame { filter: drop-shadow(0 0 5px var(--q-rare)); }
+#stage-frame-wide, .stage-frame:not([src]) { display: none; }
 @keyframes border-enrage-pulse {
     0%, 100% { filter: drop-shadow(0 0 5px var(--bgc)) drop-shadow(0 0 12px color-mix(in srgb, var(--bgc) 55%, transparent)); }
     50%       { filter: drop-shadow(0 0 10px var(--bgc)) drop-shadow(0 0 22px var(--bgc)) drop-shadow(0 0 3px #ffffff88); }
@@ -7117,7 +7116,7 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
     width: 100%;
     height: 100%;
     border-radius: 0;
-    filter: brightness(1.3); /* the frames are bright; the enemy mustn't be the dimmest thing there */
+    filter: brightness(1.3); /* a boss's frame is bright; the boss mustn't be the dimmer of the two */
     -webkit-mask: radial-gradient(ellipse 50% 50%, #000 62%, transparent);
     mask: radial-gradient(ellipse 50% 50%, #000 62%, transparent);
 }
@@ -7206,9 +7205,8 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
         max-height: 34dvh;
         border-radius: 0;
     }
-    main[data-hero="party"] #monster-portrait-wrap > #portrait-inner { height: 82%; }
-    main[data-hero="party"] #enemy-panel.boss-enemy #portrait-inner { height: 96%; }
-    main[data-hero="party"] #stage-frame-wide { display: block; }
+    main[data-hero="party"] #monster-portrait-wrap > #portrait-inner { height: 98%; }
+    main[data-hero="party"] #stage-frame-wide[src] { display: block; }
     main[data-hero="party"] #stage-frame-tall { display: none; }
     main[data-hero="party"] .stage-torch.spr { display: inline-block; left: 19%; transform: scale(2.4) rotate(-45deg); }
     main[data-hero="party"] .stage-torch.spr + .stage-torch.spr { left: auto; right: 19%; }

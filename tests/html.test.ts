@@ -26,14 +26,14 @@ import {
   buildLootOddsHTML,
   awaitingFirstStrike,
   firstStepsHint,
-  enemyFrame,
+  bossFrame,
   heroDps,
   welcomeBackLine,
   buildReturnToTownHTML,
   buildQuartermasterHTML,
   charGearRowHTML,
 } from "../src/ui/html.js";
-import { BOSS_TITLES, ENEMY_ADJECTIVES } from "../src/data/enemies.js";
+import { BOSS_TITLES } from "../src/data/enemies.js";
 import { GearItem } from "../src/gear.js";
 import { GameState, type GameStateDict } from "../src/engine.js";
 
@@ -514,14 +514,12 @@ describe("charGearRowHTML", () => {
   });
 });
 
-describe("enemyFrame", () => {
-  it("reads the word that names the frame", () => {
-    expect(enemyFrame("Vile Troll")).toBe("vile");
-    expect(enemyFrame("Elite Vile Troll")).toBe("vile");
-    expect(enemyFrame("The Dread Dragon Overlord Guardian")).toBe("dread");
+describe("bossFrame", () => {
+  it("reads the boss's title", () => {
+    expect(bossFrame("The Dread Dragon Overlord Guardian")).toBe("dread");
   });
 
-  it.each([...new Set([...ENEMY_ADJECTIVES, ...BOSS_TITLES])])("%s has a tall and a wide frame", (name) => {
+  it.each(BOSS_TITLES)("%s has a tall and a wide frame", (name) => {
     for (const kind of ["frame", "scene"]) {
       expect(existsSync(new URL(`../public/${kind}_${name.toLowerCase()}.png`, import.meta.url))).toBe(true);
     }

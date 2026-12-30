@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the frames that surround the enemy's stage from the border art.
+"""Builds the frames that surround a boss's stage from the border art.
 
   python3 scripts/scene-borders.py        (needs Pillow, numpy and scipy)
 
@@ -9,7 +9,8 @@ for the phone's full-width stage.
 
 Stretching the art would smear its skulls and horns, so the corners and the
 centrepiece keep their shape and the plain rail between them is repeated,
-mirrored on every other tile so the joins line up.
+mirrored on every other tile so the joins line up. The right half of every frame is
+the left half mirrored: the art was drawn by hand and its two sides don't match.
 """
 from pathlib import Path
 
@@ -24,44 +25,32 @@ RATIO = 2.2  # width / height; the phone stage in style.css has the same number
 # Shares of the art's size. corner: where the left post ends. centre: where the
 # top and bottom centrepieces start (each is mirrored for the right-hand side).
 # rail: how deep the top and bottom rails are.
-# tiles: which side's rail to repeat, top and bottom, where one side reads better.
 # horns: (left, right, bottom, rail top) for art whose centrepiece spreads over the
 # corners. Its top rail is hidden, so the bottom rail is flipped to stand in.
 BORDERS = {
-    # Bosses, by title
     "abyssal":   dict(corner=.24, centre=(.38, .38), rail=(.27, .24)),
     "ancient":   dict(corner=.24, centre=(.36, .40), rail=(.30, .25)),
     "dread":     dict(corner=.25, centre=(.32, .38), rail=(.27, .22)),
     "eternal":   dict(corner=.24, centre=(.38, .38), rail=(.26, .23)),
-    "forsaken":  dict(corner=.28, centre=(.38, .40), rail=(.28, .22), tiles=(None, "right")),
+    "forsaken":  dict(corner=.28, centre=(.38, .40), rail=(.28, .22)),
     "infernal":  dict(corner=.26, centre=(.40, .40), rail=(.30, .25), horns=(.14, .86, .33, .13)),
     "ravager":   dict(corner=.26, centre=(.36, .40), rail=(.30, .25)),
     "shadow":    dict(corner=.24, centre=(.40, .40), rail=(.28, .22), horns=(.24, .76, .27, .08)),
     "titan":     dict(corner=.26, centre=(.38, .38), rail=(.29, .24)),
     "undying":   dict(corner=.25, centre=(.32, .32), rail=(.28, .25), horns=(.18, .82, .40, .13)),
-    # Ordinary enemies, by adjective ("ancient" is shared)
-    "cursed":      dict(corner=.26, centre=(.40, .40), rail=(.26, .26)),
-    "decrepit":    dict(corner=.26, centre=(.40, .40), rail=(.26, .26)),
-    "foul":        dict(corner=.27, centre=(.42, .42), rail=(.30, .28)),
-    "frightening": dict(corner=.27, centre=(.42, .42), rail=(.30, .26)),
-    "hideous":     dict(corner=.27, centre=(.42, .42), rail=(.27, .24)),
-    "monstrous":   dict(corner=.33, centre=(.36, .38), rail=(.24, .26)),
-    "rotting":     dict(corner=.28, centre=(.42, .42), rail=(.30, .28)),
-    "savage":      dict(corner=.28, centre=(.42, .42), rail=(.30, .26), tiles=("right", "left")),
-    "shadowy":     dict(corner=.26, centre=(.38, .42), rail=(.28, .25)),
-    "terrible":    dict(corner=.28, centre=(.42, .42), rail=(.27, .23)),
-    "twisted":     dict(corner=.28, centre=(.42, .42), rail=(.30, .26)),
-    "venomous":    dict(corner=.28, centre=(.31, .38), rail=(.24, .25)),
-    "vile":        dict(corner=.27, centre=(.42, .42), rail=(.34, .27)),
-    "wretched":    dict(corner=.28, centre=(.42, .42), rail=(.30, .25), tiles=("left", "right")),
 }
 
+# Dark art, where any white left is backing that showed through a gap.
+WHITE_IS_BACKING = {"abyssal", "infernal", "shadow"}
 
-def clean(art: Image.Image) -> Image.Image:
+
+def clean(art: Image.Image, white_is_backing: bool) -> Image.Image:
     """Clears what's left of the art's white backing: a fringe round the opening, and stray specks."""
     a = np.array(art)
     rgb, alpha = a[..., :3].astype(int), a[..., 3]
     white = (rgb.min(-1) > 130) & (rgb.max(-1) - rgb.min(-1) < 40)
+    if white_is_backing:
+        alpha[white] = 0
     h, w = alpha.shape
     for _ in range(4):
         holes, _ = ndimage.label(alpha < 40)
@@ -75,7 +64,28 @@ def clean(art: Image.Image) -> Image.Image:
     return Image.fromarray(a)
 
 
-def widen(art: Image.Image, corner: float, centre, rail, tiles=(None, None), horns=None) -> Image.Image:
+def middle(art: Image.Image) -> int:
+    """The column its centrepieces are centred on: near the image's middle, seldom exactly on it."""
+    a = np.array(art).astype(int)
+    a[..., :3] *= a[..., 3:] > 0
+    h, w = a.shape[:2]
+    rows = np.r_[0:h * 3 // 10, h * 7 // 10:h]
+    reach = w * 15 // 100
+    def mismatch(x: int) -> float:
+        return np.abs(a[rows, x - reach:x] - a[rows, x:x + reach][:, ::-1]).mean()
+    return min(range(w * 45 // 100, w * 55 // 100), key=mismatch)
+
+
+def mirror(art: Image.Image, axis: int) -> Image.Image:
+    """The art left of the axis, and the same again mirrored."""
+    half = art.crop((0, 0, axis, art.height))
+    out = Image.new("RGBA", (axis * 2, art.height))
+    out.paste(half, (0, 0))
+    out.paste(ImageOps.mirror(half), (axis, 0))
+    return out
+
+
+def widen(art: Image.Image, corner: float, centre, rail, horns=None) -> Image.Image:
     w, h = art.size
     px, py = (lambda f: round(f * w)), (lambda f: round(f * h))
     crest = None
@@ -91,16 +101,11 @@ def widen(art: Image.Image, corner: float, centre, rail, tiles=(None, None), hor
 
     out = Image.new("RGBA", (round(h * RATIO), h))
     wide, c = out.width, px(corner)
-    for y0, y1, start, side in ((0, py(rail[0]), px(centre[0]), tiles[0]),
-                                (h - py(rail[1]), h, px(centre[1]), tiles[1])):
+    for y0, y1, start in ((0, py(rail[0]), px(centre[0])), (h - py(rail[1]), h, px(centre[1]))):
         piece = art.crop((start, y0, w - start, y1))
         x = (wide - piece.width) // 2
-        left_tile, right_tile = art.crop((c, y0, start, y1)), art.crop((w - start, y0, w - c, y1))
-        if side == "left":
-            right_tile = ImageOps.mirror(left_tile)
-        elif side == "right":
-            left_tile = ImageOps.mirror(right_tile)
-        for a, b, tile in ((c, x, left_tile), (x + piece.width, wide - c, right_tile)):
+        tile = art.crop((c, y0, start, y1))
+        for a, b in ((c, x), (x + piece.width, wide - c)):
             n = max(1, round((b - a) / tile.width)) // 2 * 2 + 1  # odd, so both ends match their neighbour
             for i in range(n):
                 l, r = a + (b - a) * i // n, a + (b - a) * (i + 1) // n
@@ -116,8 +121,11 @@ def widen(art: Image.Image, corner: float, centre, rail, tiles=(None, None), hor
 
 def main() -> None:
     for name, cut in BORDERS.items():
-        art = clean(Image.open(ART / f"border_{name}.png").convert("RGBA"))
-        for kind, frame in (("frame", art), ("scene", widen(art, **cut))):
+        art = clean(Image.open(ART / f"border_{name}.png").convert("RGBA"), name in WHITE_IS_BACKING)
+        art = mirror(art, middle(art))
+        scene = widen(art, **cut)
+        # Mirrored again, since the repeated rail can round a pixel differently on each side.
+        for kind, frame in (("frame", art), ("scene", mirror(scene, scene.width // 2))):
             frame.quantize(192, Image.Quantize.FASTOCTREE).save(PUBLIC / f"{kind}_{name}.png", optimize=True)
 
 
