@@ -1,3 +1,4 @@
+import { BOSS_TITLES, ENEMY_ADJECTIVES } from "./data/enemies.js";
 import {
   ACHIEVEMENTS,
   type AchievementUnlock,
@@ -115,6 +116,7 @@ import {
   buildLootOddsHTML,
   awaitingFirstStrike,
   firstStepsHint,
+  enemyFrame,
   heroDps,
   welcomeBackLine,
   buildReturnToTownHTML,
@@ -218,23 +220,14 @@ function applyTheme(theme: Theme): void {
   });
 }
 
-/**
- * the available border adjectives for the bosses
- */
-const BOSS_BORDER_PREFIXES: string[] = [
-  "abyssal","ancient","cursed","decrepit","dread","eternal","forsaken","foul",
-  "frightening","hideous","infernal","monstrous","ravager","rotting","savage",
-  "shadow","shadowy","terrible","titan","twisted","undying","venomous","vile",
-  "warlord","wretched",
-];
+/** Phones on the Party view give the enemy a wide stage; style.css switches the frames on the same query. */
+const WIDE_STAGE = "(max-width: 1023px) and (min-height: 640px)";
 
-/**
- * Pull the images for the boss borders based off the {@link BOSS_BORDER_PREFIXES} string[]
- */
-function preloadBossAssets(): void {
-  for (const prefix of BOSS_BORDER_PREFIXES) {
-    const img = new Image();
-    img.src = `border_${prefix}.png`;
+/** Fetches the stage frames this screen shows most, so an enemy never arrives before its frame. */
+function preloadFrames(): void {
+  const kind = window.matchMedia(WIDE_STAGE).matches ? "scene" : "frame";
+  for (const name of new Set([...ENEMY_ADJECTIVES, ...BOSS_TITLES])) {
+    new Image().src = `${kind}_${name.toLowerCase()}.png`;
   }
 }
 
@@ -383,24 +376,18 @@ function render(state: GameStateDict): void {
   enemyPanel.classList.toggle("boss-enemy", enemy.is_boss);
   const portraitWrap = document.getElementById("monster-portrait-wrap")!;
   const portraitInner = document.getElementById("portrait-inner")!;
-  // Every enemy has a portrait, so the panel keeps one shape. Bosses add their
-  // ornate border, elites their arcane frame; a boss's arrival still animates.
+  // Every enemy has a portrait and the frame its name calls for, so the stage keeps
+  // one shape. Its light tells elites and bosses apart; a boss's arrival animates.
   const kind = enemy.is_boss ? "boss" : enemy.is_elite ? "elite" : "normal";
   const portraitKey = `${enemy.name}|${kind}`;
   if (portraitKey !== lastPortraitKey) {
     const bossArrives = kind === "boss" && !lastPortraitKey.endsWith("|boss");
     lastPortraitKey = portraitKey;
     ($("monster-portrait") as HTMLImageElement).src = enemyPortraitSrc(enemy.name);
-    const borderEl = $("monster-border") as HTMLImageElement;
-    if (kind === "boss") {
-      borderEl.src = `border_${enemy.name.split(" ")[1].toLowerCase()}.png`;
-      borderEl.removeAttribute("hidden");
-    } else {
-      borderEl.removeAttribute("src");
-      borderEl.setAttribute("hidden", "");
-    }
-    portraitInner.classList.toggle("elite-portrait-frame", kind === "elite");
-    portraitInner.classList.toggle("normal-portrait-frame", kind === "normal");
+    const frame = enemyFrame(enemy.name);
+    portraitWrap.dataset.frame = frame;
+    ($("stage-frame-tall") as HTMLImageElement).src = `frame_${frame}.png`;
+    ($("stage-frame-wide") as HTMLImageElement).src = `scene_${frame}.png`;
     if (bossArrives) {
       portraitWrap.classList.remove("boss-entering");
       void portraitWrap.offsetWidth;
@@ -4119,7 +4106,7 @@ function initSetPieceHighlight(): void {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  preloadBossAssets();
+  preloadFrames();
   initTheme();
   initHeaderHeightVar();
   initDialogs();
