@@ -6,7 +6,7 @@ All notable changes to **GerdQuest: Idle Depths**.
 
 ## v2.70.0 — 2026-12-30
 
-- A boss's border now sits outside the fight instead of over it, so the whole boss shows. On phones the scene grows to make room when a boss arrives
+- A boss's border now sits outside the fight instead of over it, spilling over the edges of whatever is around it, so the whole boss shows
 
 ## v2.69.2 — 2026-12-30
 

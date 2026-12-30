@@ -67,6 +67,25 @@ for (const [name, height] of [["a tall phone", 844], ["a short phone", 553]] as 
     await expect(page.locator("#stage-frame-wide")).toHaveAttribute("src", "scene_dread.png");
     await expect.poll(async () => (await page.locator("#stage-frame-wide").boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(375);
     expect(await coveredShare(page, "#stage-frame-wide")).toBeLessThan(0.05);
+
+    // It spreads over its neighbours without hiding their text or moving anything.
+    await page.waitForTimeout(700); // the frame closes in on arrival
+    const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+    const frame = await box("#stage-frame-wide"), stage = await box("#monster-portrait-wrap");
+    const stats = await box("#stat-kills"), title = await box("#enemy-name");
+    expect(frame.y).toBeLessThan(stage.y);
+    expect(frame.y + frame.height).toBeGreaterThan(stage.y + stage.height);
+    expect(frame.y).toBeGreaterThanOrEqual(stats.y + stats.height - 3);
+    expect(frame.y + frame.height).toBeLessThanOrEqual(title.y + 6);
+    const onTop = (sel: string) => page.locator(sel).first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+    expect(await onTop(".hero-token")).toBe(true);
+    await page.click("#header-avatar-btn");
+    expect(await onTop('#profile-picker-dropdown [data-action="open-customize-modal"]')).toBe(true);
+    await page.evaluate(() => { document.getElementById("enemy-panel")!.classList.remove("boss-enemy"); });
+    expect((await box("#monster-portrait-wrap")).height).toBe(stage.height);
   });
 }
 

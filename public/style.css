@@ -7273,15 +7273,26 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
     #enemy-panel.boss-enemy .stage-frame { inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); }
 }
 @media (max-width: 1023px) and (min-height: 501px) {
-    /* The scene grows by the depth of the rails; the posts run just past the screen's edges. */
-    main[data-hero="party"] #enemy-panel.boss-enemy #monster-portrait-wrap {
-        aspect-ratio: 1.6;
-        max-height: 40dvh;
-        overflow: hidden;
+    /* The scene keeps every enemy's height, so nothing below it moves. The frame spreads
+       over the free edge of the header, the gap above the name, and off the screen's sides.
+       <main> scrolls, so it clips: it reaches up over the header by the same amount. */
+    body[data-mobile-tab="combat"] main[data-hero="party"]:has(.boss-enemy) {
+        --over: 14px;
+        position: relative;
+        margin-top: calc(-1 * var(--over));
+        padding-top: calc(12px + var(--over));
+        overflow-x: hidden;
+        pointer-events: none; /* the strip over the header stays the header's */
     }
-    main[data-hero="party"] #enemy-panel.boss-enemy .stage-frame { inset: 0 -8px; width: calc(100% + 16px); height: 100%; }
-    main[data-hero="party"] #enemy-panel.boss-enemy #monster-portrait-wrap > #portrait-inner { height: 70%; margin-top: 2%; }
-}
-@media (max-width: 1023px) and (min-height: 501px) and (max-height: 639px) {
-    main[data-hero="party"] #enemy-panel.boss-enemy #monster-portrait-wrap { max-height: 26dvh; }
+    main[data-hero="party"]:has(.boss-enemy) > * { pointer-events: auto; }
+    /* Just above the header (55), under the hero tokens and dock; and not over an open profile menu. */
+    body:not(:has(#profile-picker-dropdown:not([hidden]))) main[data-hero="party"]:not(.scrolled):has(.boss-enemy) { z-index: 56; }
+    /* Once scrolled, the page goes back under the header's edge. */
+    main[data-hero="party"].scrolled:has(.boss-enemy) { clip-path: inset(var(--over) 0 0); }
+    main[data-hero="party"] #enemy-panel.boss-enemy .stage-frame {
+        inset: -14px -8px -12px;
+        width: calc(100% + 16px);
+        height: calc(100% + 26px);
+    }
+    main[data-hero="party"] #enemy-panel.boss-enemy #monster-portrait-wrap > #portrait-inner { height: 76%; margin-top: 3%; }
 }

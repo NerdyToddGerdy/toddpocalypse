@@ -20,7 +20,7 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 ART, PUBLIC = ROOT / "art" / "borders", ROOT / "public"
-RATIO = 1.68  # the wide frame's width / height; a boss's phone stage in style.css has the same number
+RATIO = 2.0  # the wide frame's width / height, near a phone stage's with the overlaps in style.css
 TALLER = 1.66  # how much taller than the art the wide frame is, so its opening holds the whole boss
 
 # Shares of the art's size. corner: where the left post ends. centre: where the
