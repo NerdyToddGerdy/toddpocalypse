@@ -113,8 +113,8 @@ export interface LootOdds {
   quality: Record<string, number>;
 }
 
-/** DPS multiplier bonus added per DPS-upgrade level (+5% per level). */
-export const DPS_UPGRADE_EFFECT = 0.01;
+/** DPS multiplier bonus added per DPS-upgrade level. */
+export const DPS_UPGRADE_EFFECT = 0.15;
 
 /** Click damage multiplier bonus added per click-upgrade level (+5% per level). */
 export const CLICK_UPGRADE_EFFECT = 0.05;
@@ -147,6 +147,8 @@ export const BOSS_RUNE_CHANCE = 0.20;
 export const ELITE_RUNE_CHANCE = 0.10;
 /** Chance an elite also drops a set piece. */
 export const ELITE_SET_PIECE_CHANCE = 0.15;
+/** Plunderer's Kit (3 pieces): how many times likelier an elite's rune drop is. */
+export const PLUNDERER_RUNE_MULT = 3;
 /** Chance a boss drops an artifact, from dungeon 3 on. */
 export const BOSS_ARTIFACT_CHANCE = 0.10;
 
@@ -271,8 +273,10 @@ export function stackedEntangle(count: number): number {
 /** Lifesteal effectiveness against boss and elite enemies. */
 export const BOSS_LIFESTEAL_MULT = 0.25;
 
-function companionName(cls: string, slotIdx: number): string {
-  return (COMPANION_NAMES[cls] ?? COMPANION_NAMES.fighter)[slotIdx] ?? "Companion";
+/** A companion's name. Upgrades and runes are kept by name, so one that matches the hero's gets a "II". */
+function companionName(cls: string, slotIdx: number, heroName: string): string {
+  const name = (COMPANION_NAMES[cls] ?? COMPANION_NAMES.fighter)[slotIdx] ?? "Companion";
+  return name === heroName ? `${name} II` : name;
 }
 
 /** Generates a random set piece at the given effective level (random set, random slot from that set). */
@@ -300,6 +304,14 @@ export const COMBAT_HEAL_FRACTION = 0.12;
 
 /** Maximum offline time (in seconds) credited for idle gold catch-up. */
 export const OFFLINE_GOLD_CAP_SECONDS = 8 * 3600; // 8 hours
+
+/** How fast the party fights while the game is closed, against fighting live. */
+export const AWAY_FIGHT_RATE = 0.25;
+/** Longest boss fight, in seconds, the party takes on while the game is closed. */
+export const AWAY_BOSS_SECONDS = 30;
+
+/** What the party brought back from time away. `levels` counts the lead's. */
+export interface AwayReport { gold: number; kills: number; levels: number; items: number; floor: number }
 
 /** Gold at run start for a given starting_gold prestige level.
  *  Covers the cost of every upgrade type up to that level for one character. */
@@ -694,16 +706,28 @@ export class GameState {
    * Returns serialized JSON state.
    */
   tick(dt: number): string {
+    this.step(dt);
+    return this.respond();
+  }
+
+  /** Plays `seconds` of live fighting in one go: a tab the browser slowed down, catching up. */
+  advance(seconds: number): string {
+    for (let i = Math.round(seconds / 0.1); i > 0; i--) this.step(0.1);
+    return this.respond();
+  }
+
+  /** One slice of the fight, without building the snapshot. */
+  private step(dt: number): void {
     if (this.idleGoldRate > 0) this.earnGold(this.idleGoldRate * dt);
     // Mana Surge fires before regular DPS so we can early-return if the enemy dies
-    if (this.applyManaSurge(dt)) return this.respond();
+    if (this.applyManaSurge(dt)) return;
 
     const scan = this.scanParty();
     const damageDealt = this.computePartyDps(scan, dt);
     this.enemy.hp -= damageDealt;
     if (this.enemy.hp <= 0) {
       this.onEnemyDeath();
-      return this.respond();
+      return;
     }
 
     // Boss enrage timer: accumulate time on boss/elite encounters
@@ -727,9 +751,8 @@ export class GameState {
     // Auto-prestige: fire when enabled and preview meets threshold
     if (this.autoPrestigeEnabled && this.highestLevel >= PRESTIGE_UNLOCK_LEVEL &&
         this.prestigePointsPreview() >= this.autoPrestigeThreshold) {
-      return this.prestige();
+      this.doPrestige();
     }
-    return this.respond();
   }
 
   /** Advances Mana Surge timers and applies surge damage. Returns true if the enemy died. */
@@ -1350,14 +1373,27 @@ export class GameState {
     const leadName = this.party.team[0].name;
     const leadClass = this.party.team[0].characterClass;
     const newLead = new Character(leadName, leadClass, 1);
+    // Artifacts and runes outlast a run here as they do in Return to Town. The lead
+    // keeps their artifacts; what companions carried, and every socketed rune, comes back.
+    newLead.artifactSlots = [...this.party.team[0].artifactSlots];
+    for (const c of this.party.team) {
+      this.runeInventory.push(...Object.values(c.runes).filter((r): r is Rune => !!r));
+    }
+    for (const c of companions) {
+      this.artifactInventory.push(...c.artifactSlots.filter((s): s is ArtifactInstance => s !== null));
+    }
+    this._artifactInvCache = null;
 
     this.party.team = [newLead];
     this.upgrades = { [leadName]: { dps: 0, xp: 0, click: 0, hp: 0, defense: 0 } };
     this.lifetimeBestLevel = Math.max(this.lifetimeBestLevel, this.highestLevel);
+    this.lifetimeKills += this.kills;
+    this.lifetimeDeaths += this.deaths;
     this.gold = 0;
     this.dungeonLevel = 1;
     this.kills = 0;
     this.floorKills = 0;
+    this.bossEncounterTime = 0;
     this.deaths = 0;
     this.highestLevel = 1;
     this.checkpointLevel = 1;
@@ -1526,7 +1562,12 @@ export class GameState {
   }
 
   prestige(): string {
-    if (this.highestLevel < PRESTIGE_UNLOCK_LEVEL) return this.respond();
+    this.doPrestige();
+    return this.respond();
+  }
+
+  private doPrestige(): void {
+    if (this.highestLevel < PRESTIGE_UNLOCK_LEVEL) return;
     const earned = this.prestigePointsPreview();
 
     this.lifetimeKills += this.kills;
@@ -1547,6 +1588,7 @@ export class GameState {
     this.dungeonLevel = 1;
     this.kills = 0;
     this.floorKills = 0;
+    this.bossEncounterTime = 0;
     this.deaths = 0;
     this.highestLevel = 1;
     this.checkpointLevel = 1;
@@ -1571,7 +1613,7 @@ export class GameState {
     for (let slot = 2; slot <= 6; slot++) {
       if ((this.prestigeUpgrades[`party_slot_${slot}`] ?? 0) > 0) {
         const cls = this.prestigePartyClasses[`slot_${slot}`] ?? "fighter";
-        const n = companionName(cls, slot - 2);
+        const n = companionName(cls, slot - 2, this.party.team[0].name);
         this.party.addPlayer(new Character(n, cls, 1));
         this.upgrades[n] = { dps: 0, xp: 0, click: 0, hp: 0, defense: 0 };
       }
@@ -1595,7 +1637,6 @@ export class GameState {
 
     this.addLog(`Back in town after run ${this.totalPrestiges}. +${earned} renown.`);
     this.checkAchievements();
-    return this.respond();
   }
 
   /** Hard-resets all progress and records the lead hero in the Hall of Fame. Requires dungeonIndex >= 1. */
@@ -1730,7 +1771,7 @@ export class GameState {
       const slot = parseInt(slotMatch[1], 10);
       const cls = characterClass ?? "fighter";
       this.prestigePartyClasses[`slot_${slot}`] = cls;
-      const n = companionName(cls, slot - 2);
+      const n = companionName(cls, slot - 2, this.party.team[0].name);
       const comp = new Character(n, cls, 1);
       this.party.addPlayer(comp);
       this.upgrades[n] = { dps: 0, xp: 0, click: 0, hp: 0, defense: 0 };
@@ -2242,12 +2283,107 @@ export class GameState {
     return newly;
   }
 
+  /** Every lasting bonus on a boss's gold, multiplied together. */
+  private bossGoldMult(): number {
+    const partyGoldBonus = this.party.team.reduce((s, c) => s + c.goldBonus, 0);
+    const goldMasteryMult = 1 + 0.20 * (this.prestigeUpgrades["gold_mastery"] ?? 0);
+    const prestigeGoldMult = 1 + GOLD_BONUS_PER_LEVEL * (this.prestigeUpgrades["gold_bonus"] ?? 0);
+    const partySizeMult = 1 + PARTY_GOLD_BONUS_PER_MEMBER * (this.party.team.length - 1);
+    // Greed Idol: boss gold multiplier scaled by level (1 + 0.5*(level+1)); take highest
+    let artifactGoldMult = 1.0;
+    for (const c of this.party.team) {
+      const greedSlot = c.artifactSlots.find(s => s?.id === "greed_idol");
+      if (greedSlot) {
+        const mult = 1 + ARTIFACT_DEFS[greedSlot.id].effectValue * (greedSlot.level + 1);
+        artifactGoldMult = Math.max(artifactGoldMult, mult);
+      }
+    }
+    const constellationGoldMult = this.constellationBonuses.goldMultiplier;
+    return (1 + partyGoldBonus) * goldMasteryMult * prestigeGoldMult * partySizeMult * artifactGoldMult * constellationGoldMult;
+  }
+
+  /** The party's average DPS without skills or Quartermaster items, which run out. */
+  private lastingDps(): number {
+    const { activeEffects, consumableCharges } = this;
+    this.activeEffects = {};
+    this.consumableCharges = {};
+    const dps = this.partyDpsBreakdown().average;
+    this.activeEffects = activeEffects;
+    this.consumableCharges = consumableCharges;
+    return dps;
+  }
+
+  /** The deepest floor, no deeper than this one, whose boss the party beats without falling. */
+  private awayFloor(dps: number): number {
+    const size = this.party.team.length;
+    const toughness = this.party.team.reduce((s, c) => s + c.maxHealth / (1 - Math.min(0.5, c.damageReduction)), 0);
+    for (let floor = this.dungeonLevel; floor > 1; floor--) {
+      const boss = generateBoss(floor, this.dungeonIndex, size, floor % 5 === 4, () => 0);
+      const seconds = boss.max_hp / dps;
+      if (seconds <= AWAY_BOSS_SECONDS && boss.attack_dps * Math.sqrt(size) * seconds < toughness) return floor;
+    }
+    return 1;
+  }
+
+  /**
+   * Plays out time with the game closed: idle gold, and the party repeating a floor
+   * it can hold at AWAY_FIGHT_RATE. It never descends, falls or uses up a boost.
+   * A party with no gear deals no damage, so it brings back nothing.
+   */
+  applyAway(elapsedMs: number): AwayReport {
+    const goldBefore = this.gold;
+    this.applyOfflineProgress(elapsedMs);
+    const report: AwayReport = { gold: this.gold - goldBefore, kills: 0, levels: 0, items: 0, floor: this.dungeonLevel };
+    const dps = this.lastingDps();
+    if (elapsedMs <= 0 || dps <= 0) return report;
+
+    const floor = this.awayFloor(dps);
+    const enemy = generateEnemy(floor, this.dungeonIndex, () => 0.5);
+    const boss = generateBoss(floor, this.dungeonIndex, this.party.team.length, floor % 5 === 4, () => 0);
+    const perFloor = killsForFloor(floor);
+    // The live game lands at most one kill per tenth of a second.
+    const killSeconds = Math.max(0.1, enemy.max_hp / dps);
+    const clearSeconds = perFloor * killSeconds + Math.max(0.1, boss.max_hp / dps);
+    const seconds = Math.min(elapsedMs / 1000, OFFLINE_GOLD_CAP_SECONDS) * AWAY_FIGHT_RATE;
+    const clears = Math.floor(seconds / clearSeconds);
+    const kills = clears * perFloor + Math.min(perFloor, Math.floor((seconds - clears * clearSeconds) / killSeconds));
+    if (kills === 0) return report;
+
+    const cb = this.constellationBonuses;
+    const xp = (kills * enemy.xp_reward + clears * boss.xp_reward)
+      * (cb.xpMultiplier + (cb.ancientWisdomActive ? this.dungeonIndex * 0.02 : 0));
+    const levelBefore = this.party.team[0].level;
+    for (const c of this.party.team) {
+      const compass = c.artifactSlots.find(s => s?.id === "phantom_compass");
+      c.gainXp(xp * (compass ? 1 + ARTIFACT_DEFS.phantom_compass.effectValue * (compass.level + 1) : 1));
+    }
+    this.earnGold(clears * boss.gold_reward * this.bossGoldMult());
+    this.lifetimeKills += kills;
+    this.lifetimeBossKills += clears;
+
+    const drops = Math.min(this.lootMax - this.lootPool.length, Math.floor(kills * this.dropChanceBreakdown().total));
+    for (let i = 0; i < drops; i++) {
+      this.lootPool.push(getItem(undefined, floor + this.dungeonIndex * 5, this.rng));
+    }
+    this._lootCache = null;
+    this.partyVersion++;
+    Object.assign(report, {
+      gold: this.gold - goldBefore, kills, items: Math.max(0, drops), floor,
+      levels: this.party.team[0].level - levelBefore,
+    });
+    this.runAutoSeller();
+    this.runAutoEquip();
+    this.runAutoUpgrade();
+    this.checkAchievements();
+    return report;
+  }
+
   /** Awards idle gold for time spent offline, capped at OFFLINE_GOLD_CAP_SECONDS. Returns gold earned. */
   applyOfflineProgress(elapsedMs: number): number {
     if (elapsedMs <= 0 || this.idleGoldRate <= 0) return 0;
     const elapsedSec = Math.min(elapsedMs / 1000, OFFLINE_GOLD_CAP_SECONDS);
     const earned = this.idleGoldRate * elapsedSec;
-    this.gold += earned;
+    this.earnGold(earned);
     return earned;
   }
 
@@ -2328,7 +2464,7 @@ export class GameState {
         const ability = c.pendingPartyAbilities.shift()!;
         if (ability === "battle_standard") {
           for (const other of this.party.team) {
-            if (other !== c) other.dps *= 1.1;
+            if (other !== c) other.scaleOwnDps(1.1);
           }
           this.addLog(`${c.name} raises the Battle Standard: party DPS +10%.`);
         } else if (ability === "arcane_study") {
@@ -2370,23 +2506,9 @@ export class GameState {
 
     this.runAutoSeller(); // sell existing loot before new drops land
     this.runAutoEquip();  // equip existing loot before new drops land
-    const partyGoldBonus = this.party.team.reduce((s, c) => s + c.goldBonus, 0);
-    const goldMasteryMult = 1 + 0.20 * (this.prestigeUpgrades["gold_mastery"] ?? 0);
-    const prestigeGoldMult = 1 + GOLD_BONUS_PER_LEVEL * (this.prestigeUpgrades["gold_bonus"] ?? 0);
-    const partySizeMult = 1 + PARTY_GOLD_BONUS_PER_MEMBER * (this.party.team.length - 1);
-    // Greed Idol: boss gold multiplier scaled by level (1 + 0.5*(level+1)); take highest
-    let artifactGoldMult = 1.0;
-    for (const c of this.party.team) {
-      const greedSlot = c.artifactSlots.find(s => s?.id === "greed_idol");
-      if (greedSlot) {
-        const mult = 1 + ARTIFACT_DEFS[greedSlot.id].effectValue * (greedSlot.level + 1);
-        artifactGoldMult = Math.max(artifactGoldMult, mult);
-      }
-    }
-    const constellationGoldMult = this.constellationBonuses.goldMultiplier;
     if (this.enemy.isBoss) {
       const draught = (this.consumableCharges.gold_draught ?? 0) > 0;
-      this.earnGold(this.enemy.gold_reward * (1 + partyGoldBonus) * goldMasteryMult * prestigeGoldMult * partySizeMult * artifactGoldMult * constellationGoldMult * (draught ? GOLD_DRAUGHT_MULT : 1));
+      this.earnGold(this.enemy.gold_reward * this.bossGoldMult() * (draught ? GOLD_DRAUGHT_MULT : 1));
       if (draught) this.consumableCharges.gold_draught = this.consumableCharges.gold_draught! - 1;
       this.lifetimeBossKills += 1;
       if (this.lootPool.length < this.lootMax) {
@@ -2404,6 +2526,10 @@ export class GameState {
         const artifactId = ARTIFACT_DROP_POOL[Math.floor(this.rng() * ARTIFACT_DROP_POOL.length)];
         this.artifactInventory.push({ id: artifactId, level: 0, fuel: 0 });
         this.addLog(`✨ The boss dropped ${ARTIFACT_DEFS[artifactId].name} (a ${BOSS_ARTIFACT_CHANCE * 100}% chance).`);
+      }
+      if (this.hasSetEffect("cooldown_reset") && Object.keys(this.skillCooldowns).length > 0) {
+        this.skillCooldowns = {};
+        this.addLog("Warlord's Grasp: every skill is ready again.");
       }
       this.dungeonLevel += 1;
       this.floorKills = 0;
@@ -2432,8 +2558,8 @@ export class GameState {
         else if (QUAL.indexOf(drop.quality as typeof QUAL[number]) >= QUAL.indexOf("legendary")) this.lifetimeLegendary = 1;
         this.addLog(`Dropped: ${drop.getName()}.`);
       }
-      if (this.enemy.isElite && this.guildLevel("rune_forge") >= 1 && this.rng() < ELITE_RUNE_CHANCE) {
-        this.dropRandomLesserRune("Elite", ELITE_RUNE_CHANCE);
+      if (this.enemy.isElite && this.guildLevel("rune_forge") >= 1 && this.rng() < this.eliteRuneChance()) {
+        this.dropRandomLesserRune("Elite", this.eliteRuneChance());
       }
       if (this.enemy.isElite && this.rng() < ELITE_SET_PIECE_CHANCE && this.lootPool.length < this.lootMax) {
         const setDrop = randomSetDrop(this.dungeonLevel + this.dungeonIndex * 5, this.rng);
@@ -2482,12 +2608,25 @@ export class GameState {
     const msg = `The party falls on floor ${this.dungeonLevel}. It wakes on floor ${this.checkpointLevel} — gear, gold and levels kept.`;
     this.addLog(msg);
     this.dungeonLevel = this.checkpointLevel;
+    this.lifetimeKills += this.kills; // the run's count restarts; the lifetime total must not
     this.kills = 0;
+    this.bossEncounterTime = 0;
     this.floorKills = 0;
     for (const c of this.party.team) {
       c.health = c.maxHealth;
     }
-    this.enemy = generateEnemy(this.checkpointLevel, 0, this.rng);
+    this.enemy = generateEnemy(this.checkpointLevel, this.dungeonIndex, this.rng);
+  }
+
+  /** Whether any hero wears all three pieces of the set with this effect. */
+  private hasSetEffect(effect: string): boolean {
+    const set = SET_DEFS.find(d => d.effect3pc === effect);
+    return !!set && this.party.team.some(c => c.inventory.equippedItems().filter(i => i.setName === set.name).length >= 3);
+  }
+
+  /** Chance an elite drops a rune, with Plunderer's Kit counted. */
+  private eliteRuneChance(): number {
+    return ELITE_RUNE_CHANCE * (this.hasSetEffect("elite_rune") ? PLUNDERER_RUNE_MULT : 1);
   }
 
   /** Drops a random lesser-tier rune into the rune inventory and logs it with the given source label. */
@@ -2495,7 +2634,7 @@ export class GameState {
     const lesserIds = Object.keys(RUNE_DEFS).filter(id => id.endsWith("_lesser"));
     const runeId = lesserIds[Math.floor(this.rng() * lesserIds.length)];
     this.runeInventory.push(RUNE_DEFS[runeId]);
-    this.addLog(`${source} dropped a ${RUNE_DEFS[runeId].name} (a ${chance * 100}% chance).`);
+    this.addLog(`${source} dropped a ${RUNE_DEFS[runeId].name} (a ${Math.round(chance * 100)}% chance).`);
   }
 
   /** Passes a displaced item to the best recipient if it is an upgrade for them; otherwise sells it. */
@@ -2699,21 +2838,24 @@ export class GameState {
 
     for (const cd of d.party) {
       const c = Character.fromDict(cd);
+      // Older saves could hold a companion with the hero's name, sharing one set of upgrades.
+      if (gs.party.team.some(other => other.name === c.name)) c.name += " II";
       gs.party.addPlayer(c);
       gs.upgrades[c.name] = {
-        dps: d.upgrades[c.name]?.dps?.level ?? 0,
-        xp: d.upgrades[c.name]?.xp?.level ?? 0,
-        click: d.upgrades[c.name]?.click?.level ?? 0,
-        hp: d.upgrades[c.name]?.hp?.level ?? 0,
-        defense: d.upgrades[c.name]?.defense?.level ?? 0,
+        dps: d.upgrades[cd.name]?.dps?.level ?? 0,
+        xp: d.upgrades[cd.name]?.xp?.level ?? 0,
+        click: d.upgrades[cd.name]?.click?.level ?? 0,
+        hp: d.upgrades[cd.name]?.hp?.level ?? 0,
+        defense: d.upgrades[cd.name]?.defense?.level ?? 0,
       };
     }
 
     gs.lootPool = d.loot_pool.map((item) => GearItem.fromDict(item));
 
     gs.prestigePoints = d.prestige_points ?? 0;
-    gs.lifetimeKills = d.lifetime_kills ?? 0;
-    gs.lifetimeDeaths = d.lifetime_deaths ?? 0;
+    // Saves hold the lifetime totals with this run included; the fields hold them without it.
+    gs.lifetimeKills = Math.max(0, (d.lifetime_kills ?? 0) - gs.kills);
+    gs.lifetimeDeaths = Math.max(0, (d.lifetime_deaths ?? 0) - gs.deaths);
     gs.lifetimeBestLevel = d.lifetime_best_level ?? d.highest_level ?? 1;
     gs.lifetimeEnemyKills = { ...(d.lifetime_enemy_kills ?? {}) };
     gs.totalPrestiges = d.total_prestiges ?? 0;

@@ -278,3 +278,18 @@ export function cloudDeleteSlot(token: string, slot: number): Promise<"ok" | "er
 export function cloudCopyToSlot(token: string, slot: number, data: string): Promise<"ok" | "conflict" | "error"> {
     return putSave(token, data, false, slot);
 }
+
+/**
+ * Which of two saves of the same game is further on. Lifetime kills only ever
+ * rise, whichever device played; on a tie (say, a purchase between fights) the
+ * later save wins.
+ */
+export function chooseSave(localRaw: string, cloudRaw: string): string {
+  const read = (raw: string) => {
+    const d = JSON.parse(raw) as { lifetime_kills?: number; saved_at?: number };
+    return { kills: d.lifetime_kills ?? 0, at: d.saved_at ?? 0 };
+  };
+  const local = read(localRaw), cloud = read(cloudRaw);
+  if (local.kills !== cloud.kills) return local.kills > cloud.kills ? localRaw : cloudRaw;
+  return local.at > cloud.at ? localRaw : cloudRaw;
+}

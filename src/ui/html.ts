@@ -16,7 +16,9 @@ import {
   BORDER_DEFS,
   CLICK_UPGRADE_EFFECT,
   DEFENSE_UPGRADE_EFFECT,
+  AWAY_FIGHT_RATE,
   DPS_UPGRADE_EFFECT,
+  type AwayReport,
   formatNumber,
   formatGold,
   type GameStateDict,
@@ -623,17 +625,47 @@ export function buildLootOddsHTML(odds: LootOdds, floor: number): string {
 }
 
 /** The welcome-back log line: what time away earned, and that nobody fought (#74). */
-export function welcomeBackLine(earned: number, elapsedMs: number): string {
+export function welcomeBackLine(report: AwayReport, elapsedMs: number): string {
   const mins = Math.round(elapsedMs / 60_000);
-  if (earned < 1 && mins < 1) return "";
+  if (mins < 1) return "";
   const away = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-  if (earned < 1) {
-    return `Welcome back. You were away ${away}. Your party doesn't fight while you're away, and you have no idle gold yet.`;
+  const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+  const brought = [
+    ...(report.kills > 0 ? [plural(report.kills, "kill")] : []),
+    ...(report.gold >= 1 ? [`${Math.floor(report.gold).toLocaleString("en-US")} gold`] : []),
+    ...(report.levels > 0 ? [plural(report.levels, "level")] : []),
+    ...(report.items > 0 ? [plural(report.items, "item")] : []),
+  ];
+  if (!brought.length) {
+    return `Welcome back. You were away ${away}. A party with no gear can't fight without you, so nothing changed.`;
   }
+  const fought = report.kills > 0 ? ` Your party held floor ${report.floor} at ${AWAY_FIGHT_RATE * 100}% speed.` : "";
   const capped = elapsedMs / 1000 > OFFLINE_GOLD_CAP_SECONDS
-    ? ` Idle gold stops after ${OFFLINE_GOLD_CAP_SECONDS / 3600}h.`
+    ? ` Earnings stop after ${OFFLINE_GOLD_CAP_SECONDS / 3600}h.`
     : "";
-  return `Welcome back. You were away ${away} and earned ${Math.floor(earned).toLocaleString("en-US")} gold in idle income — your party doesn't fight while you're away.${capped}`;
+  return `Welcome back. You were away ${away}.${fought} It brought back ${brought.join(", ")}.${capped}`;
+}
+
+type HeroSheet = GameStateDict["party"][number];
+const hasGear = (c: HeroSheet) => Object.values(c.equipment).some(Boolean);
+
+/** What a hero deals each second before crits and party bonuses: nothing until they wear a piece of gear. */
+export function heroDps(c: HeroSheet, dpsUpgrades: number): number {
+  return hasGear(c) ? c.dps * (1 + DPS_UPGRADE_EFFECT * dpsUpgrades) : 0;
+}
+
+/** A new game, untouched: the first enemy waits for the player to strike. */
+export function awaitingFirstStrike(s: GameStateDict): boolean {
+  return s.lifetime_kills === 0 && s.lifetime_deaths === 0 && s.enemy.hp === s.enemy.max_hp && !s.party.some(hasGear);
+}
+
+/** The next thing to do while nobody can fight alone, or "" once someone can. */
+export function firstStepsHint(s: GameStateDict): string {
+  if (!s.party.length || s.party.some(hasGear)) return "";
+  const name = s.party[0].name;
+  return s.loot_pool.length
+    ? `Equip your loot. With one piece of gear, ${name} fights without you.`
+    : `Tap Attack. ${name} has no gear yet, so every blow is yours.`;
 }
 
 /**
@@ -819,7 +851,7 @@ export function heroTokensHTML(party: CharDict[], selected: number | "party"): s
   }).join("");
   const on = selected === "party";
   return heroes + `<button class="hero-token party-token${on ? " selected" : ""}" data-hero="party" aria-pressed="${on}" aria-label="Party: loot and stars">
-      <span class="hero-token-medal"><span class="party-token-icon" aria-hidden="true">🎒</span></span>
+      <span class="hero-token-medal"><span class="party-token-icon" aria-hidden="true"><span class="spr spr-chest"></span></span></span>
       <span class="hero-token-name">Party</span>
     </button>`;
 }

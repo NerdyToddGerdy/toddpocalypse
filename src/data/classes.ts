@@ -60,7 +60,7 @@ export const CLASS_ABILITIES: Record<string, AbilityMeta[]> = {
 export const BASE_DPS: Record<string, number> = {
   fighter: 2.0,
   rogue: 1.5,
-  mage: 1.0,
+  mage: 1.6,
   paladin: 1.7,
   ranger: 1.5,
   druid: 1.3,
@@ -80,7 +80,7 @@ export interface LevelUpBonuses {
 export const LEVEL_UP: Record<string, LevelUpBonuses> = {
   fighter: { dpsMult: 1.2,  clickBonus: 0.0, xpMultiplier: 0.0 },
   rogue:   { dpsMult: 1.15, clickBonus: 0.3, xpMultiplier: 0.0 },
-  mage:    { dpsMult: 1.1,  clickBonus: 0.0, xpMultiplier: 0.05 },
+  mage:    { dpsMult: 1.17, clickBonus: 0.0, xpMultiplier: 0.05 },
   paladin: { dpsMult: 1.16, clickBonus: 0.0, xpMultiplier: 0.0 },
   ranger:  { dpsMult: 1.18, clickBonus: 0.2, xpMultiplier: 0.0 },
   druid:   { dpsMult: 1.13, clickBonus: 0.0, xpMultiplier: 0.0 },

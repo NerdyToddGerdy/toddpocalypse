@@ -228,6 +228,20 @@ export class Character {
     }
   }
 
+  /** DPS lent by worn gear, set bonuses and runes. It leaves with them, so nothing may multiply it into `dps`. */
+  borrowedDps(): number {
+    const gear = this.inventory.equippedItems().reduce((sum, item) => sum + (item.stats.dps ?? 0), 0);
+    const sets = Object.values(this.appliedSetBonuses).reduce((sum, b) => sum + (b.dps ?? 0), 0);
+    const runes = Object.values(this.runes).reduce((sum, r) => sum + (r?.statKey === "dps" ? r.value : 0), 0);
+    return gear + sets + runes;
+  }
+
+  /** Multiplies the hero's own DPS (class, levels, abilities), leaving borrowed DPS alone. */
+  scaleOwnDps(mult: number): void {
+    const borrowed = this.borrowedDps();
+    this.dps = borrowed + (this.dps - borrowed) * mult;
+  }
+
   /** Adds XP scaled by xpMultiplier and triggers level-ups until XP is consumed. */
   gainXp(amount: number): void {
     this.xp += Math.floor(amount * this.xpMultiplier);
@@ -242,7 +256,7 @@ export class Character {
     this.xp -= this.xpToNext;
     this.xpToNext = Math.floor(this.xpToNext * 1.5);
     const bonuses = LEVEL_UP[this.characterClass] ?? LEVEL_UP.fighter;
-    this.dps *= bonuses.dpsMult;
+    this.scaleOwnDps(bonuses.dpsMult);
     this.clickBonus += bonuses.clickBonus;
     this.xpMultiplier += bonuses.xpMultiplier;
     this.maxHealth += HP_PER_LEVEL;
@@ -258,13 +272,13 @@ export class Character {
   /** Applies the immediate stat effect of a newly unlocked ability; party effects are deferred. */
   private applyAbilityEffect(id: string): void {
     if (id === "iron_skin") {
-      this.damageReduction = 0.2;
+      this.damageReduction = Math.min(0.95, this.damageReduction + 0.2);
     } else if (id === "sacred_shield") {
-      this.damageReduction = 0.25;
+      this.damageReduction = Math.min(0.95, this.damageReduction + 0.25);
     } else if (id === "blade_mastery") {
-      this.dps *= 1.5;
+      this.scaleOwnDps(1.5);
     } else if (id === "swift_quiver") {
-      this.dps *= 1.6;
+      this.scaleOwnDps(1.6);
     } else if (id === "battle_standard" || id === "arcane_study" || id === "holy_light") {
       this.pendingPartyAbilities.push(id);
     }

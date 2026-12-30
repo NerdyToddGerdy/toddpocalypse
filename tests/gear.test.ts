@@ -682,7 +682,7 @@ describe("buildSetBonusHTML", () => {
   });
 
   it("shows effect3pc label for Plunderer's Kit", () => {
-    expect(buildSetBonusHTML("Plunderer's Kit", 3)).toContain("Elite Rune");
+    expect(buildSetBonusHTML("Plunderer's Kit", 3)).toContain("Elites drop runes 3× as often");
   });
 
   it("shows effect3pc label for Warlord's Grasp", () => {

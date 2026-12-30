@@ -15,7 +15,6 @@ import {
   CORRUPTION_FLOOR,
   CORRUPTION_HEAL_REDUCTION_PER_FLOOR,
   CORRUPTION_RATE_PER_FLOOR,
-  DPS_UPGRADE_EFFECT,
   formatNumber,
   formatGold,
   type GameAction,
@@ -70,7 +69,8 @@ import {
   getStoredToken,
   parseAuthHash,
   resetSessionId,
-  storeToken
+  storeToken,
+  chooseSave,
 } from "./cloud.js";
 import {
   type AbilityCardData,
@@ -113,6 +113,9 @@ import {
   tabTitle,
   critLabel,
   buildLootOddsHTML,
+  awaitingFirstStrike,
+  firstStepsHint,
+  heroDps,
   welcomeBackLine,
   buildReturnToTownHTML,
   deviceClaimError,
@@ -143,7 +146,7 @@ import { loadMusicSettings, MusicPlayer, MUSIC_URL, saveMusicSettings, type Musi
 const CLASS_DESCS: Record<string, string> = {
   fighter: "Highest idle DPS. Each level-up multiplies damage by 1.2×.",
   rogue: "Gains +0.3 click damage every level. Rewards active play.",
-  mage: "Gains +5% XP rate every level. Slow start, fast late-game.",
+  mage: "Gains +5% XP rate every level. Each level-up multiplies damage by 1.17×.",
   paladin: "Tank/healer. 25% damage reduction at Lv5, heals party on kill at Lv10.",
   ranger: "Gains +0.2 click damage every level. 30% crit chance at Lv5, +60% DPS at Lv10.",
   druid: "Nature warden. Party lifesteal at Lv5, +40% passive DPS at Lv10, party heal per kill at Lv20.",
@@ -312,6 +315,28 @@ function call<K extends GameAction>(method: K, ...args: Parameters<GameState[K]>
     appendLog(getSprite("⚠") + " " + (e instanceof Error ? e.message : String(e)));
     console.error(method, e);
   }
+}
+
+let hitCount = 0;
+/** One attack from the player: the blow lands, the enemy flinches, and the damage rises off it. */
+function strike(manual = true): void {
+  if (!game) return;
+  const before = game.enemy;
+  const hp = before.hp;
+  call("click", manual); // keyboard attacks don't count toward the clicking feat: a held key repeats
+  const felled = game.enemy !== before;
+  const layer = $("hit-layer");
+  const hit = document.createElement("span");
+  hit.className = felled ? "hit hit-felled" : "hit";
+  hit.textContent = felled ? "Felled" : formatNumber(Math.max(1, hp - before.hp));
+  hit.style.left = `${[50, 38, 61, 44, 56][hitCount++ % 5]}%`; // spread, so quick blows stay readable
+  while (layer.childElementCount >= 8) layer.firstElementChild!.remove();
+  layer.append(hit);
+  setTimeout(() => hit.remove(), 700);
+  const portrait = $("monster-portrait");
+  portrait.classList.remove("struck");
+  void portrait.offsetWidth; // restart the flinch on every blow
+  portrait.classList.add("struck");
 }
 
 /** Full re-render of all UI panels from a GameStateDict snapshot. */
@@ -498,7 +523,7 @@ function render(state: GameStateDict): void {
   const totalMaxHp = state.party.reduce((s, c) => s + c.max_health, 0);
   const totalDps = aliveMembers.reduce((s, c) => {
     const upgLevel = state.upgrades[c.name]?.dps?.level ?? 0;
-    return s + c.dps * (1 + DPS_UPGRADE_EFFECT * upgLevel);
+    return s + heroDps(c, upgLevel);
   }, 0);
   $("stat-party-hp").textContent = `${totalHp}/${totalMaxHp}`;
   $("stat-party-dps").textContent = formatNumber(totalDps);
@@ -507,6 +532,11 @@ function render(state: GameStateDict): void {
   (document.getElementById("mobile-party-hp-fill") as HTMLElement).style.width = `${hpPct * 100}%`;
   (document.getElementById("mobile-party-hp-text") as HTMLElement).innerHTML = `${getSprite("♥")} ${totalHp}/${totalMaxHp}`;
   document.getElementById("mobile-party-hp-bar")!.classList.toggle("hp-low", hpPct < 0.3);
+
+  const hint = firstStepsHint(state);
+  const hintEl = $("first-steps");
+  if (hintEl.textContent !== hint) hintEl.textContent = hint;
+  hintEl.hidden = !hint;
 
   const idleEl = $("stat-idle-gold");
   if (state.idle_gold_rate > 0) {
@@ -706,7 +736,7 @@ function renderParty(state: GameStateDict): void {
     if (partyH2) partyH2.dataset.party = encodeURIComponent(JSON.stringify(
       state.party.map(c => {
         const upgLevel = state.upgrades[c.name]?.dps?.level ?? 0;
-        return { ...c, effective_dps: c.dps * (1 + DPS_UPGRADE_EFFECT * upgLevel) };
+        return { ...c, effective_dps: heroDps(c, upgLevel) };
       })
     ));
 
@@ -749,7 +779,6 @@ function renderParty(state: GameStateDict): void {
         </div>`;
       }).join("");
       const upgLevel = state.upgrades[c.name]?.dps?.level ?? 0;
-      const upgMult = 1 + DPS_UPGRADE_EFFECT * upgLevel;
       const classAbilities = CLASS_ABILITIES[c.character_class] ?? [];
       const abilitiesHtml = classAbilities.map(a => {
         const unlocked = c.abilities.includes(a.id);
@@ -758,7 +787,7 @@ function renderParty(state: GameStateDict): void {
           ? `<span class="ability-badge unlocked" tabindex="0" data-tip="${a.desc}" data-skill="${skillJson}">${getSprite(a.icon)} ${a.name}</span>`
           : `<span class="ability-badge locked" tabindex="0" data-tip="Lv${a.level}: ${a.desc}" data-skill="${skillJson}">${getSprite(a.icon)} Lv${a.level}</span>`;
       }).join("");
-      const charJson = encodeURIComponent(JSON.stringify({ ...c, effective_dps: c.dps * upgMult }));
+      const charJson = encodeURIComponent(JSON.stringify({ ...c, effective_dps: heroDps(c, upgLevel) }));
       const heroImg = HERO_IMG[c.character_class] ?? HERO_IMG.fighter;
       const runeRowHtml = ALL_SLOTS.map(slot => {
         const rune: Rune | undefined = c.runes?.[slot];
@@ -803,7 +832,7 @@ function renderParty(state: GameStateDict): void {
     <div class="char-header-left">
       <div class="char-class">${c.character_class} <span class="char-level">Lv ${c.level}</span></div>
       <div class="char-name" data-char="${charJson}">${c.name}</div>
-      <div class="char-dps" data-dps="${ci}">${(c.dps * upgMult).toFixed(1)} DPS</div>
+      <div class="char-dps" data-dps="${ci}">${(heroDps(c, upgLevel)).toFixed(1)} DPS</div>
       <div class="char-crit">${critLabel(state.dps_breakdown?.heroes[ci]?.crit)}</div>
       <div class="char-gear-row">${charGearRowHTML(c.equipment, ci)}</div>
       <div class="char-rune-row">${runeRowHtml}</div>
@@ -3800,9 +3829,7 @@ async function initAuth(): Promise<GameStateDict | null> {
       chosenRaw = await promptSaveConflict(localRaw!, cloudRaw);
     } else if (localDict) {
       // Same run (or old save without run_id) — silently use whichever has more progress
-      const localKills = (localDict.lifetime_kills as number) ?? 0;
-      const cloudKills = (cloudDict.lifetime_kills as number) ?? 0;
-      if (localKills > cloudKills) chosenRaw = localRaw!;
+      chosenRaw = chooseSave(localRaw!, cloudRaw);
     }
 
     localStorage.setItem(SAVE_KEY, chosenRaw);
@@ -3810,6 +3837,54 @@ async function initAuth(): Promise<GameStateDict | null> {
   } catch {
     return null;
   }
+}
+
+/** A gap longer than this is time away, not a slow tab. Browsers wake hidden tabs about once a minute. */
+const AWAY_AFTER_MS = 120_000;
+let lastTickAt = 0;
+
+/** Starts the fight, timed by the clock: hidden tabs and sleeping phones skip timers, not time. */
+function startGameLoop(): void {
+  clearInterval(gameLoopId);
+  lastTickAt = Date.now();
+  gameLoopId = setInterval(runClock, 100);
+}
+
+/** Plays the time since the last look at the clock. */
+function runClock(): void {
+  if (!game) return;
+  const now = Date.now();
+  const elapsed = now - lastTickAt;
+  // The first enemy waits for the player's first strike.
+  if (awaitingFirstStrike(game.getState())) { lastTickAt = now; return; }
+  if (elapsed > AWAY_AFTER_MS) {
+    lastTickAt = now;
+    welcomeBack(elapsed);
+    call("tick", 0.1);
+  } else if (elapsed >= 100) {
+    const tenths = Math.floor(elapsed / 100);
+    lastTickAt += tenths * 100;
+    if (tenths === 1) call("tick", 0.1);
+    else call("advance", tenths / 10);
+  } else if (elapsed < 0) {
+    lastTickAt = now; // the clock was set back
+  }
+}
+
+/** Plays out time away and says what it brought: a toast, and a line in the log. */
+function welcomeBack(elapsedMs: number): void {
+  if (!game) return;
+  const report = game.applyAway(elapsedMs);
+  const line = welcomeBackLine(report, elapsedMs);
+  if (!line) return;
+  game.log.push(line);
+  const container = document.getElementById("achievement-toast-container");
+  if (!container) return;
+  const el = document.createElement("div");
+  el.className = "achievement-toast homecoming-toast";
+  el.innerHTML = `<div class="toast-title">Welcome back</div><div class="toast-reward">${line.replace("Welcome back. ", "")}</div>`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 9000);
 }
 
 /** Creates a fresh GameState, clears any existing save, and starts the 100ms game loop. */
@@ -3823,9 +3898,10 @@ function startGame(name: string, characterClass: string): void {
     deleteSave();
     game = new GameState(name, characterClass);
     render(JSON.parse(game.respond()));
+    // The clock waits for the first strike, so nothing else would save this hero yet.
+    saveGame().catch(e => console.error("saveGame:", e));
   }
-  clearInterval(gameLoopId);
-  gameLoopId = setInterval(() => { call("tick", 0.1); }, 100);
+  startGameLoop();
   applyAutoAttackState();
 }
 
@@ -3841,15 +3917,11 @@ function continueGame(saved: GameStateDict): void {
   game = GameState.fromDict(saved);
 
   if (saved.saved_at && saved.saved_at > 0) {
-    const elapsedMs = Date.now() - saved.saved_at;
-    const earned = game.applyOfflineProgress(elapsedMs);
-    const welcome = welcomeBackLine(earned, elapsedMs);
-    if (welcome) game.log.push(welcome);
+    welcomeBack(Date.now() - saved.saved_at);
   }
 
   render(JSON.parse(game.respond()));
-  clearInterval(gameLoopId);
-  gameLoopId = setInterval(() => { call("tick", 0.1); }, 100);
+  startGameLoop();
   applyAutoAttackState();
 }
 
@@ -3879,7 +3951,7 @@ function applyAutoAttackState(): void {
   updateAutoAttackButton();
   clearInterval(autoAttackIntervalId);
   autoAttackIntervalId = autoAttackEnabled && isAutoAttackUnlocked()
-    ? setInterval(() => { if (game) call("click", true); }, 1000) as unknown as number
+    ? setInterval(() => { strike(); }, 1000) as unknown as number
     : undefined;
 }
 
@@ -4287,7 +4359,7 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (action === "stash-loot") call("stashLoot", idx);
     else if (action === "sell") call("sellLoot", idx);
     else if (action === "upgrade") call("buyUpgrade", btn.dataset.char!, btn.dataset.type!);
-    else if (action === "attack") call("click", true);
+    else if (action === "attack") strike();
     else if (action === "toggle-auto-attack") {
       autoAttackEnabled = !autoAttackEnabled;
       localStorage.setItem("autoAttack", autoAttackEnabled ? "1" : "0");
@@ -4338,7 +4410,7 @@ document.addEventListener("DOMContentLoaded", () => {
       call("toggleAutoSkill");
     }
     else if (action === "venture") {
-      if (confirm("Venture to a new dungeon? Your companions will stay behind and earn gold. You start fresh with just your class.")) {
+      if (confirm("Venture to a new dungeon? You start fresh with just your class. Your companions stay behind and earn gold. You keep your artifacts, and every socketed rune returns to your spares.")) {
         call("venture");
       }
     }
@@ -4640,7 +4712,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (e) => {
     if (!game) return;
     if ((e.target as HTMLElement).closest("input, textarea, select")) return;
-    if (e.key === " " || e.key === "Enter") { e.preventDefault(); call("click"); }
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); strike(false); }
     else if (e.key === "e" || e.key === "E") call("equipAll");
     else if (e.key === "x" || e.key === "X") call("sellAll");
     else if (e.key === "s" || e.key === "S") {
