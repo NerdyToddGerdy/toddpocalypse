@@ -4,6 +4,11 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.69.1 — 2026-12-30
+
+- Fixed: on shorter phone screens the enemy kept its small portrait and border. Any phone held upright now gets the full-width scene
+- When a newer version is out, a button offers to load it. Your game is saved first
+
 ## v2.69.0 — 2026-12-30
 
 - Borders now frame the whole fight, not just the portrait. On phones they run the full width of the screen

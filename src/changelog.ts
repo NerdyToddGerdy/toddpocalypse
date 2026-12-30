@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.69.0";
+export const VERSION = "v2.69.1";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,14 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.69.1",
+    date: "2026-12-30",
+    changes: [
+      "Fixed: on shorter phone screens the enemy kept its small portrait and border. Any phone held upright now gets the full-width scene",
+      "When a newer version is out, a button offers to load it. Your game is saved first",
+    ],
+  },
   {
     version: "v2.69.0",
     date: "2026-12-30",
