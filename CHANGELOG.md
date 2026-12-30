@@ -4,6 +4,10 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.70.0 — 2026-12-30
+
+- A boss's border now sits outside the fight instead of over it, spilling over the edges of whatever is around it, so the whole boss shows
+
 ## v2.69.2 — 2026-12-30
 
 - Borders are for bosses only again. Ordinary enemies and elites stand in the open between the torches, and larger

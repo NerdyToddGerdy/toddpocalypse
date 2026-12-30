@@ -4725,6 +4725,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.target === document.getElementById("artifact-slot-pick-modal")) closeArtifactSlotPicker();
   });
 
+  // A boss's frame overlaps the header, but only while the scene is at rest there.
+  const mainEl = document.querySelector("main")!;
+  mainEl.addEventListener("scroll", () => mainEl.classList.toggle("scrolled", mainEl.scrollTop > 0), { passive: true });
+
   void checkForUpdate();
   document.addEventListener("visibilitychange", () => void checkForUpdate());
   setInterval(() => void checkForUpdate(), UPDATE_CHECK_MS);
