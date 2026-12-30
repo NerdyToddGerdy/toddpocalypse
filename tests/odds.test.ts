@@ -178,10 +178,10 @@ describe("wiring (#74)", async () => {
   });
 
   it("the odds button says what it is", () => {
-    expect(html).toMatch(/<button id="drop-chart-btn"[^>]*>📊 Odds<\/button>/);
+    expect(html).toMatch(/<button id="drop-chart-btn"[^>]*><span class="spr spr-scales" aria-hidden="true"><\/span> Odds<\/button>/);
   });
 
   it("the welcome-back line comes from welcomeBackLine", () => {
-    expect(mainTs).toMatch(/welcomeBackLine\(earned, elapsedMs\)/);
+    expect(mainTs).toMatch(/welcomeBackLine\(report, elapsedMs\)/);
   });
 });

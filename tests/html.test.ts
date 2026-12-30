@@ -23,13 +23,16 @@ import {
   mobileUpgradeButton,
   formatOdds,
   buildLootOddsHTML,
+  awaitingFirstStrike,
+  firstStepsHint,
+  heroDps,
   welcomeBackLine,
   buildReturnToTownHTML,
   buildQuartermasterHTML,
   charGearRowHTML,
 } from "../src/ui/html.js";
 import { GearItem } from "../src/gear.js";
-import type { GameStateDict } from "../src/engine.js";
+import { GameState, type GameStateDict } from "../src/engine.js";
 
 type CharDict = GameStateDict["party"][number];
 
@@ -214,23 +217,55 @@ describe("buildLootOddsHTML", () => {
 });
 
 describe("welcomeBackLine", () => {
-  it("says what was earned, and that the party didn't fight", () => {
-    const line = welcomeBackLine(4210, 3 * 3600_000 + 12 * 60_000);
-    expect(line).toContain("4,210 gold");
+  const report = { gold: 4210.7, kills: 1200, levels: 1, items: 3, floor: 12 };
+
+  it("says what the party did and brought back", () => {
+    const line = welcomeBackLine(report, 3 * 3600_000 + 12 * 60_000);
     expect(line).toContain("3h 12m");
-    expect(line).toMatch(/doesn't fight while you're away/);
+    expect(line).toContain("held floor 12 at 25% speed");
+    expect(line).toContain("1,200 kills, 4,210 gold, 1 level, 3 items");
   });
 
-  it("says when the idle cap cut earnings short", () => {
-    expect(welcomeBackLine(100, 10 * 3600_000)).toMatch(/stops after 8h/);
+  it("says when the cap cut earnings short", () => {
+    expect(welcomeBackLine(report, 10 * 3600_000)).toMatch(/stop after 8h/);
+    expect(welcomeBackLine(report, 3600_000)).not.toMatch(/stop after/);
   });
 
   it("is honest when nothing was earned", () => {
-    expect(welcomeBackLine(0, 45 * 60_000)).toMatch(/no idle gold/i);
+    expect(welcomeBackLine({ gold: 0, kills: 0, levels: 0, items: 0, floor: 1 }, 45 * 60_000)).toMatch(/no gear can't fight without you/);
   });
 
-  it("says nothing after a short absence with nothing earned", () => {
-    expect(welcomeBackLine(0, 20_000)).toBe("");
+  it("says nothing after a short absence", () => {
+    expect(welcomeBackLine(report, 20_000)).toBe("");
+  });
+});
+
+describe("a new hero, before any gear", () => {
+  const fresh = () => new GameState("Todd", "fighter");
+  const sword = new GearItem("main_hand", "sword", "common", "ruin", { dps: 5 }, 1);
+
+  it("shows no DPS until a piece of gear is worn", () => {
+    const gs = fresh();
+    expect(heroDps(gs.toDict().party[0], 0)).toBe(0);
+    gs.party.team[0].equipItem(sword);
+    expect(heroDps(gs.toDict().party[0], 0)).toBe(7);
+  });
+
+  it("the first enemy waits for the first strike, and only then", () => {
+    const gs = fresh();
+    gs.enemy.hp = gs.enemy.max_hp = 50;
+    expect(awaitingFirstStrike(gs.toDict())).toBe(true);
+    gs.click(true);
+    expect(awaitingFirstStrike(gs.toDict())).toBe(false);
+  });
+
+  it("points to Attack, then to the loot, then goes quiet", () => {
+    const gs = fresh();
+    expect(firstStepsHint(gs.toDict())).toMatch(/Tap Attack/);
+    gs.lootPool.push(sword);
+    expect(firstStepsHint(gs.toDict())).toMatch(/Equip your loot/);
+    gs.equipAll();
+    expect(firstStepsHint(gs.toDict())).toBe("");
   });
 });
 

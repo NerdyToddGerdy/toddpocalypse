@@ -336,8 +336,8 @@ const SET_STAT_FORMAT: Partial<Record<keyof GearStats, [string, boolean]>> = {
 };
 
 const EFFECT3PC_LABELS: Record<string, string> = {
-  elite_rune:     "Grants an Elite Rune",
-  cooldown_reset: "Resets skill cooldowns",
+  elite_rune:     "Elites drop runes 3× as often",
+  cooldown_reset: "Killing a boss resets skill cooldowns",
 };
 
 /** Builds the set-bonus section HTML for use in item tooltips.

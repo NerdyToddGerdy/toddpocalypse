@@ -136,8 +136,11 @@ Done in v2.49.0 (#74). §5.4: "Show the roll, show the modifier, show the table 
 - **The DPS stack**: the tooltip lists every part and multiplier in the order combat applies them.
   It also says when a hero deals nothing because no gear is equipped, a rule that was invisible
   before.
-- **Time away**: the welcome-back line says plainly that the party doesn't fight offline, and
-  when the 8-hour idle cap cut earnings short.
+- **Time away**: the welcome-back line says which floor the party held, at what speed, and what it
+  brought back, and when the 8-hour cap cut earnings short (v2.68.0; before that the party didn't
+  fight offline). It never descends or falls while you're away: a wipe you didn't watch is the
+  unfairness §5.3 below rules out. A party with no gear earns nothing, because the first fight
+  takes the player's own clicks, by the owner's decision (2026-12-30).
 
 **The numbers shown are the numbers rolled.** Combat and the breakdown read the same labelled
 helpers (`heroFactors`, `critFor`, `partyFactors`, `dropChanceBreakdown`, `qualityOdds`), and
@@ -173,6 +176,15 @@ ported (#56 closed). The design that was proposed is kept for the record at
 `.screen-sheet`. Eyebrow+title pairs class and level with the hero's name, and the level with the
 enemy's name on desktop. In torchlight only, because beige paper would fight the opt-in themes; the
 **Ledger** theme carries the paper look across the whole UI instead. No Die, per §5.1 above.
+
+### §3 — the enemy's stage is lit in every theme
+
+Since v2.68.0 the enemy stands on a dark stage between two torches, whatever the theme. It is §3's
+"one lit scene" kept constant while the panels around it change, Ledger's paper included. The
+monster art is drawn on black and blended with `screen`, so the stage must stay near-black
+(`#060403`, the one raw colour outside the palette): a theme that lightened it would show each
+portrait's rectangle. The light's colour comes from tokens: `--torch-mid`, `--q-rare` for elites,
+`--ember` for bosses, `--danger` for an enraged one.
 
 ### §3 — nine themes, not one committed lit scene
 

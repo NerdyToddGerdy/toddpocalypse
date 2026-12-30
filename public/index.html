@@ -168,7 +168,10 @@
     <div id="left-col-panels">
 
       <section id="enemy-panel">
-        <div id="monster-portrait-wrap">
+        <div id="monster-portrait-wrap" data-action="attack">
+          <span class="stage-torch spr spr-torch" aria-hidden="true"></span>
+          <span class="stage-torch spr spr-torch" aria-hidden="true"></span>
+          <div id="hit-layer" aria-hidden="true"></div>
           <div id="portrait-inner">
             <img id="monster-portrait" src="" alt="" aria-hidden="true">
             <img id="monster-border" alt="" aria-hidden="true" hidden>
@@ -197,6 +200,7 @@
             <span id="mobile-party-hp-text"><span class="spr spr-heart" aria-hidden="true"></span> 0/0</span>
           </div>
 
+          <p id="first-steps" hidden></p>
           <div id="attack-row">
             <button id="attack-btn" data-action="attack"><span class="spr spr-sword" aria-hidden="true"></span> Attack</button>
             <button id="auto-attack-btn" data-action="toggle-auto-attack" title="Toggle auto-attack (fires every second)">AUTO</button>
@@ -258,7 +262,7 @@
         <div id="loot-header">
           <div id="loot-header-top">
             <h2>Loot <span id="loot-count"></span></h2>
-            <button id="drop-chart-btn" title="Loot odds for this floor">📊 Odds</button>
+            <button id="drop-chart-btn" title="Loot odds for this floor"><span class="spr spr-scales" aria-hidden="true"></span> Odds</button>
           </div>
           <div id="loot-header-actions">
             <button class="equip-all-btn" data-action="equip-all" disabled>Equip All</button>
@@ -412,11 +416,11 @@
 <nav id="hero-tokens" aria-label="Heroes"></nav>
 
 <nav id="mobile-tabs" aria-label="Game sections">
-  <button class="mobile-tab-btn active" data-tab="combat"><span class="tab-icon" aria-hidden="true">⚔</span><span class="tab-label">Combat</span></button>
-  <button class="mobile-tab-btn" data-tab="upgrade"><span class="tab-icon" aria-hidden="true">📈</span><span class="tab-label">Upgrade</span><span id="upgrade-tab-badge" class="tab-badge" hidden></span></button>
+  <button class="mobile-tab-btn active" data-tab="combat"><span class="tab-icon" aria-hidden="true"><span class="spr spr-sword" aria-hidden="true"></span></span><span class="tab-label">Combat</span></button>
+  <button class="mobile-tab-btn" data-tab="upgrade"><span class="tab-icon" aria-hidden="true"><span class="spr spr-hammer" aria-hidden="true"></span></span><span class="tab-label">Upgrade</span><span id="upgrade-tab-badge" class="tab-badge" hidden></span></button>
   <div id="dock-attack" class="dock-attack"></div>
-  <button class="mobile-tab-btn locked" data-tab="prestige" disabled title="Renown unlocks when you reach floor 20"><span class="tab-icon" aria-hidden="true">✦</span><span class="tab-lock" aria-hidden="true">🔒</span><span class="tab-label">Renown</span><span id="shop-tab-badge" class="tab-badge tab-count" hidden></span></button>
-  <button class="mobile-tab-btn locked" data-tab="guild" disabled title="The Guild unlocks from the Renown shop"><span class="tab-icon" aria-hidden="true">🏰</span><span class="tab-lock" aria-hidden="true">🔒</span><span class="tab-label">Guild</span><span id="guild-tab-badge" class="tab-badge" hidden></span></button>
+  <button class="mobile-tab-btn locked" data-tab="prestige" disabled title="Renown unlocks when you reach floor 20"><span class="tab-icon" aria-hidden="true"><span class="spr spr-star" aria-hidden="true"></span></span><span class="tab-lock" aria-hidden="true">🔒</span><span class="tab-label">Renown</span><span id="shop-tab-badge" class="tab-badge tab-count" hidden></span></button>
+  <button class="mobile-tab-btn locked" data-tab="guild" disabled title="The Guild unlocks from the Renown shop"><span class="tab-icon" aria-hidden="true"><span class="spr spr-castle" aria-hidden="true"></span></span><span class="tab-lock" aria-hidden="true">🔒</span><span class="tab-label">Guild</span><span id="guild-tab-badge" class="tab-badge" hidden></span></button>
 </nav>
 
 <div id="item-tooltip" class="item-tooltip" aria-hidden="true"></div>

@@ -4,6 +4,21 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.68.0 — 2026-12-30
+
+- Your party fights while you're away. With the game closed or your phone asleep, it holds the deepest floor it can clear safely, at quarter speed, for up to 8 hours. It brings back XP, gold and up to a chestful of loot. It never descends or falls without you. A party with no gear still can't fight without you
+- A hidden tab keeps full pace, and a game left open on a sleeping device catches up when it wakes. Before, both lost the time
+- A new game waits for your first strike. The combat panel says what to do next until your hero has gear, and the DPS in the header reads 0 while nobody can fight alone
+- The fight has a new look: each enemy stands between two torches, lit by what it is. Every attack makes it flinch and shows the damage. Tapping the enemy attacks too. Menus use the game's own pixel icons, and gold looks like gold
+- DPS upgrades add 15% a level, up from 1%, at the same price. Levels you already own count
+- The boss before each checkpoint has 1.5× HP and 1.25× attack, down from 2× and 1.5×. Mages start at 1.6 DPS, up from 1, and gain 17% a level, up from 10%
+- Fixed: levelling up multiplied the damage of worn gear and runes and kept it after they came off. Levels and abilities now raise only the hero's own damage. Heroes who gained damage this way keep it until their next Return to Town
+- Fixed: every reload added the current run to your lifetime kills and deaths again, and a wipe or a Venture lost that run's kills. Totals that were already wrong stay as they are
+- Fixed: signing in could load an older cloud save over a newer one on this device after a wipe
+- Fixed: Venture destroyed equipped artifacts and socketed runes. Your hero now keeps their artifacts, and the rest return to your inventory
+- Fixed: two three-piece set bonuses did nothing. Plunderer's Kit now makes elites drop runes 3 times as often, and Warlord's Grasp resets skill cooldowns when a boss falls
+- Fixed: after a wipe, the first enemy came from dungeon 1 and could hit with the last boss's enrage. A companion with your hero's name shared their upgrades. Iron Skin and Sacred Shield replaced worn defense instead of adding to it
+
 ## v2.67.0 — 2026-10-13
 
 - Enchanting, once the Guild Hall is open. Click any equipped item and choose Enchant to add one stat bonus to it. The dialog lists every stat it can roll, with each one's chance and value

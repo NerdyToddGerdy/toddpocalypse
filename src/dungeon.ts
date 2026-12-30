@@ -17,9 +17,9 @@ export const ENEMY_ATTACK_EXPONENT = 1.3;
 export const BOSS_DUNGEON_MULT_BASE = 1.75;
 
 /** HP multiplier for the floor-before-checkpoint gate boss. */
-export const GATE_BOSS_HP_MULT = 2.0;
+export const GATE_BOSS_HP_MULT = 1.5;
 /** Attack multiplier for the floor-before-checkpoint gate boss. */
-export const GATE_BOSS_ATTACK_MULT = 1.5;
+export const GATE_BOSS_ATTACK_MULT = 1.25;
 
 /** Live state of an enemy currently being fought. */
 export interface Enemy {
@@ -113,7 +113,7 @@ export function generateBoss(dungeonLevel: number, dungeonIndex = 0, partySize =
 
 /** Generates a rare elite variant of a regular enemy with boosted stats and guaranteed loot. */
 export function generateEliteEnemy(dungeonLevel: number, dungeonIndex = 0, rng: RNG = defaultRng): Enemy {
-  const base = generateEnemy(dungeonLevel, dungeonIndex);
+  const base = generateEnemy(dungeonLevel, dungeonIndex, rng);
   const hp = Math.floor(base.max_hp * ELITE_HP_MULT);
   return {
     ...base,

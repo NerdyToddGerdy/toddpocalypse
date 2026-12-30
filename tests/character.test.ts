@@ -35,7 +35,7 @@ describe("Character init", () => {
 
   it("base DPS fighter = 2.0", () => expect(makeChar("fighter").dps).toBe(2.0));
   it("base DPS rogue = 1.5", () => expect(makeChar("rogue").dps).toBe(1.5));
-  it("base DPS mage = 1.0", () => expect(makeChar("mage").dps).toBe(1.0));
+  it("base DPS mage = 1.6", () => expect(makeChar("mage").dps).toBe(1.6));
   it("starts at level 1", () => expect(makeChar().level).toBe(1));
   it("starts with 0 xp", () => expect(makeChar().xp).toBe(0));
   it("xp multiplier starts at 1", () => expect(makeChar().xpMultiplier).toBe(1.0));
@@ -125,11 +125,11 @@ describe("xp and leveling", () => {
     expect(c.xpMultiplier).toBeCloseTo(1.05);
   });
 
-  it("mage level up scales dps by 1.1", () => {
+  it("mage level up scales dps by 1.17", () => {
     const c = makeChar("mage");
     const base = c.dps;
     c.gainXp(10);
-    expect(c.dps).toBeCloseTo(base * 1.1);
+    expect(c.dps).toBeCloseTo(base * 1.17);
   });
 
   it("rogue click bonus stacks across levels", () => {

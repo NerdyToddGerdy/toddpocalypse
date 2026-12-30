@@ -244,9 +244,9 @@ describe("generateBoss", () => {
     expect(generateBoss(10, 0, 1).attack_dps).toBe(generateBoss(10, 0, 4).attack_dps);
   });
 
-  it("GATE_BOSS_HP_MULT is 2.0 and GATE_BOSS_ATTACK_MULT is 1.5", () => {
-    expect(GATE_BOSS_HP_MULT).toBe(2.0);
-    expect(GATE_BOSS_ATTACK_MULT).toBe(1.5);
+  it("GATE_BOSS_HP_MULT is 1.5 and GATE_BOSS_ATTACK_MULT is 1.25", () => {
+    expect(GATE_BOSS_HP_MULT).toBe(1.5);
+    expect(GATE_BOSS_ATTACK_MULT).toBe(1.25);
   });
 
   it("gate boss has more HP than a regular boss at the same level", () => {
