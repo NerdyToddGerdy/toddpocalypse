@@ -39,14 +39,43 @@ async function meet(page: Page, enemy: object): Promise<void> {
   await page.reload();
 }
 
+/** How much of the boss's portrait lies under solid parts of its frame. The portrait fades out toward an oval edge, so only the oval counts. */
+async function coveredShare(page: Page, frame: string): Promise<number> {
+  return page.evaluate(async (sel) => {
+    const img = document.querySelector<HTMLImageElement>(sel)!;
+    await img.decode();
+    const f = img.getBoundingClientRect(), p = document.getElementById("monster-portrait")!.getBoundingClientRect();
+    const canvas = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight });
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    let covered = 0, total = 0;
+    for (let u = -1; u <= 1; u += 0.05) for (let v = -1; v <= 1; v += 0.05) {
+      if (u * u + v * v > 0.8) continue;
+      const x = p.x + p.width * (u + 1) / 2, y = p.y + p.height * (v + 1) / 2;
+      total++;
+      const sx = Math.floor((x - f.x) / f.width * canvas.width), sy = Math.floor((y - f.y) / f.height * canvas.height);
+      if (ctx.getImageData(sx, sy, 1, 1).data[3] > 128) covered++;
+    }
+    return covered / total;
+  }, frame);
+}
+
 for (const [name, height] of [["a tall phone", 844], ["a short phone", 553]] as const) {
   test(`a boss's frame spans ${name}`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height });
     await meet(page, { name: "The Dread Troll King", is_boss: true });
     await expect(page.locator("#stage-frame-wide")).toHaveAttribute("src", "scene_dread.png");
-    await expect.poll(async () => (await page.locator("#stage-frame-wide").boundingBox())?.width).toBe(375);
+    await expect.poll(async () => (await page.locator("#stage-frame-wide").boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(375);
+    expect(await coveredShare(page, "#stage-frame-wide")).toBeLessThan(0.05);
   });
 }
+
+test("a boss's frame leaves the boss clear on a desktop", async ({ page }) => {
+  await meet(page, { name: "The Dread Troll King", is_boss: true });
+  await expect(page.locator("#stage-frame-tall")).toHaveAttribute("src", "frame_dread.png");
+  await page.waitForTimeout(700); // the frame closes in on arrival
+  expect(await coveredShare(page, "#stage-frame-tall")).toBeLessThan(0.05);
+});
 
 for (const elite of [false, true]) {
   test(`${elite ? "an elite" : "an ordinary enemy"} has no frame`, async ({ page }) => {

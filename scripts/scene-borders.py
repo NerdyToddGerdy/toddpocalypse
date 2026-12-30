@@ -20,24 +20,26 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 ART, PUBLIC = ROOT / "art" / "borders", ROOT / "public"
-RATIO = 2.2  # width / height; the phone stage in style.css has the same number
+RATIO = 1.68  # the wide frame's width / height; a boss's phone stage in style.css has the same number
+TALLER = 1.66  # how much taller than the art the wide frame is, so its opening holds the whole boss
 
 # Shares of the art's size. corner: where the left post ends. centre: where the
 # top and bottom centrepieces start (each is mirrored for the right-hand side).
 # rail: how deep the top and bottom rails are.
+# post: the plain stretch of the side posts, repeated to make them taller.
 # horns: (left, right, bottom, rail top) for art whose centrepiece spreads over the
 # corners. Its top rail is hidden, so the bottom rail is flipped to stand in.
 BORDERS = {
-    "abyssal":   dict(corner=.24, centre=(.38, .38), rail=(.27, .24)),
-    "ancient":   dict(corner=.24, centre=(.36, .40), rail=(.30, .25)),
-    "dread":     dict(corner=.25, centre=(.32, .38), rail=(.27, .22)),
-    "eternal":   dict(corner=.24, centre=(.38, .38), rail=(.26, .23)),
-    "forsaken":  dict(corner=.28, centre=(.38, .40), rail=(.28, .22)),
-    "infernal":  dict(corner=.26, centre=(.40, .40), rail=(.30, .25), horns=(.14, .86, .33, .13)),
-    "ravager":   dict(corner=.26, centre=(.36, .40), rail=(.30, .25)),
-    "shadow":    dict(corner=.24, centre=(.40, .40), rail=(.28, .22), horns=(.24, .76, .27, .08)),
-    "titan":     dict(corner=.26, centre=(.38, .38), rail=(.29, .24)),
-    "undying":   dict(corner=.25, centre=(.32, .32), rail=(.28, .25), horns=(.18, .82, .40, .13)),
+    "abyssal":   dict(corner=.24, centre=(.38, .38), rail=(.27, .24), post=(.40, .60)),
+    "ancient":   dict(corner=.24, centre=(.36, .40), rail=(.30, .25), post=(.42, .62)),
+    "dread":     dict(corner=.25, centre=(.32, .38), rail=(.27, .22), post=(.60, .70)),
+    "eternal":   dict(corner=.24, centre=(.38, .38), rail=(.26, .23), post=(.42, .60)),
+    "forsaken":  dict(corner=.28, centre=(.38, .40), rail=(.28, .22), post=(.66, .74)),
+    "infernal":  dict(corner=.26, centre=(.40, .40), rail=(.30, .25), post=(.40, .62), horns=(.14, .86, .33, .13)),
+    "ravager":   dict(corner=.26, centre=(.36, .40), rail=(.30, .25), post=(.42, .58)),
+    "shadow":    dict(corner=.24, centre=(.40, .40), rail=(.28, .22), post=(.42, .62), horns=(.24, .76, .27, .08)),
+    "titan":     dict(corner=.26, centre=(.38, .38), rail=(.29, .24), post=(.38, .60)),
+    "undying":   dict(corner=.25, centre=(.32, .32), rail=(.28, .25), post=(.42, .62), horns=(.18, .82, .40, .13)),
 }
 
 # Dark art, where any white left is backing that showed through a gap.
@@ -85,7 +87,7 @@ def mirror(art: Image.Image, axis: int) -> Image.Image:
     return out
 
 
-def widen(art: Image.Image, corner: float, centre, rail, horns=None) -> Image.Image:
+def widen(art: Image.Image, corner: float, centre, rail, post, horns=None) -> Image.Image:
     w, h = art.size
     px, py = (lambda f: round(f * w)), (lambda f: round(f * h))
     crest = None
@@ -99,9 +101,22 @@ def widen(art: Image.Image, corner: float, centre, rail, horns=None) -> Image.Im
         rail = (top + rail[1], rail[1])
         art = body
 
+    # Taller posts: repeat their plain stretch, mirrored on every other tile.
+    y0, y1, tall = py(post[0]), py(post[1]), round(h * TALLER)
+    grown = Image.new("RGBA", (w, tall))
+    grown.paste(art.crop((0, 0, w, y0)), (0, 0))
+    grown.paste(art.crop((0, y1, w, h)), (0, tall - (h - y1)))
+    tile, gap = art.crop((0, y0, w, y1)), tall - (h - y1) - y0
+    n = max(1, round(gap / tile.height)) // 2 * 2 + 1
+    for i in range(n):
+        t, b = y0 + gap * i // n, y0 + gap * (i + 1) // n
+        grown.paste((ImageOps.flip(tile) if i % 2 else tile).resize((w, b - t), Image.Resampling.NEAREST), (0, t))
+    rails = ((0, py(rail[0])), (tall - py(rail[1]), tall))
+    art, h = grown, tall
+
     out = Image.new("RGBA", (round(h * RATIO), h))
     wide, c = out.width, px(corner)
-    for y0, y1, start in ((0, py(rail[0]), px(centre[0])), (h - py(rail[1]), h, px(centre[1]))):
+    for (y0, y1), start in zip(rails, map(px, centre)):
         piece = art.crop((start, y0, w - start, y1))
         x = (wide - piece.width) // 2
         tile = art.crop((c, y0, start, y1))
