@@ -221,7 +221,7 @@ function applyTheme(theme: Theme): void {
 }
 
 /** Phones on the Party view give the enemy a wide stage; style.css switches the frames on the same query. */
-const WIDE_STAGE = "(max-width: 1023px) and (min-height: 640px)";
+const WIDE_STAGE = "(max-width: 1023px) and (min-height: 501px)";
 
 /** Fetches the stage frames this screen shows most, so an enemy never arrives before its frame. */
 function preloadFrames(): void {
@@ -3830,6 +3830,33 @@ async function initAuth(): Promise<GameStateDict | null> {
 const AWAY_AFTER_MS = 120_000;
 let lastTickAt = 0;
 
+const UPDATE_CHECK_MS = 10 * 60_000;
+let lastUpdateCheck = 0;
+
+/**
+ * Offers a reload when a newer version is live. Browsers keep the old page for a
+ * while after a release, and a tab can stay open for days.
+ */
+async function checkForUpdate(): Promise<void> {
+  const now = Date.now();
+  if (document.hidden || now - lastUpdateCheck < UPDATE_CHECK_MS) return;
+  lastUpdateCheck = now;
+  try {
+    const res = await fetch("version.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const { version } = await res.json() as { version: string };
+    if (version === VERSION || document.getElementById("update-btn")) return;
+    const btn = document.createElement("button");
+    btn.id = "update-btn";
+    btn.textContent = `${version} is out. Tap to load it`;
+    btn.addEventListener("click", () => {
+      if (game && !game.needsHeroCreation) localStorage.setItem(SAVE_KEY, game.saveJson());
+      window.location.reload();
+    });
+    document.body.append(btn);
+  } catch { /* offline: ask again later */ }
+}
+
 /** Starts the fight, timed by the clock: hidden tabs and sleeping phones skip timers, not time. */
 function startGameLoop(): void {
   clearInterval(gameLoopId);
@@ -4694,6 +4721,10 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("artifact-slot-pick-modal")?.addEventListener("click", (e) => {
     if (e.target === document.getElementById("artifact-slot-pick-modal")) closeArtifactSlotPicker();
   });
+
+  void checkForUpdate();
+  document.addEventListener("visibilitychange", () => void checkForUpdate());
+  setInterval(() => void checkForUpdate(), UPDATE_CHECK_MS);
 
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {

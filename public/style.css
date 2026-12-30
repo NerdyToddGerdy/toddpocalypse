@@ -7194,7 +7194,7 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
 }
 
 /* On the Party view there's room, so the enemy takes the stage. */
-@media (max-width: 1023px) and (min-height: 640px) {
+@media (max-width: 1023px) and (min-height: 501px) {
     /* Too tall to pin: it scrolls away so the loot has the screen. */
     body[data-mobile-tab="combat"] main[data-hero="party"] #enemy-panel { flex-direction: column; padding-top: 0; position: relative; top: 0; }
     main[data-hero="party"] #enemy-content { width: 100%; }
@@ -7229,3 +7229,28 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
 /* A boss brings its frame with it: it closes in round the stage. */
 #monster-portrait-wrap.boss-entering .stage-frame { animation: frame-close 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes frame-close { from { transform: scale(1.35); opacity: 0; } }
+
+/* A newer version is live. */
+#update-btn {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10001;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    white-space: nowrap;
+    color: var(--on-torch);
+    background: var(--torch-mid);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+}
+
+/* Short phones: a shallower stage, so the party's HP stays above the dock. */
+@media (max-width: 1023px) and (min-height: 501px) and (max-height: 639px) {
+    main[data-hero="party"] #monster-portrait-wrap { max-height: 25dvh; }
+}
