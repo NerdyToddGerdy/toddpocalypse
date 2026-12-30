@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.70.1";
+export const VERSION = "v2.70.2";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,11 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.70.2",
+    date: "2026-12-30",
+    changes: ["Settings and the foot of the page link to the rest of the Nerdy Gerdy games"],
+  },
   {
     version: "v2.70.1",
     date: "2026-12-30",

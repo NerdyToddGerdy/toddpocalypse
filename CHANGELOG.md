@@ -4,6 +4,10 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.70.2 — 2026-12-30
+
+- Settings and the foot of the page link to the rest of the Nerdy Gerdy games
+
 ## v2.70.1 — 2026-12-30
 
 - Fixed: a save file from someone else could carry hidden code in its names. Names in a save are now only ever shown as text

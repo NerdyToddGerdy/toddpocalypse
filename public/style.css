@@ -3146,7 +3146,7 @@ footer {
 
 #version-btn:hover { color: var(--parchment-dim); }
 
-#privacy-link {
+#privacy-link, #home-link {
     color: var(--gold);
     font-size: 0.7rem;
     text-decoration: none;
@@ -3154,7 +3154,10 @@ footer {
     padding: 4px 8px;
     transition: color 0.15s;
 }
-#privacy-link:hover { color: var(--parchment-dim); }
+#privacy-link:hover, #home-link:hover { color: var(--parchment-dim); }
+
+#settings-home-link { display: inline-block; padding: 6px 0; color: var(--gold); }
+#settings-home-link:hover { color: var(--parchment-dim); }
 
 #copyright {
     color: var(--gold);
