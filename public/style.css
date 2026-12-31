@@ -7205,12 +7205,12 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
     .dock-attack #attack-btn .spr { transform: scale(1.4); margin: 0 0 2px; }
 }
 
-/* On the Party view there's room, so the enemy takes the stage. */
+/* On Combat's Party view there's room, so the enemy takes the stage. Every other tab keeps the strip. */
 @media (max-width: 1023px) and (min-height: 501px) {
     /* Too tall to pin: it scrolls away so the loot has the screen. */
     body[data-mobile-tab="combat"] main[data-hero="party"] #enemy-panel { flex-direction: column; padding-top: 0; position: relative; top: 0; }
-    main[data-hero="party"] #enemy-content { width: 100%; }
-    main[data-hero="party"] #monster-portrait-wrap {
+    body[data-mobile-tab="combat"] main[data-hero="party"] #enemy-content { width: 100%; }
+    body[data-mobile-tab="combat"] main[data-hero="party"] #monster-portrait-wrap {
         width: calc(100% + 24px);
         margin: 0 -12px;
         height: auto;
@@ -7218,12 +7218,12 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
         max-height: 34dvh;
         border-radius: 0;
     }
-    main[data-hero="party"] #monster-portrait-wrap > #portrait-inner { height: 98%; }
-    main[data-hero="party"] #stage-frame-wide[src] { display: block; }
-    main[data-hero="party"] #stage-frame-tall { display: none; }
-    main[data-hero="party"] .stage-torch.spr { display: inline-block; left: 19%; transform: scale(2.4) rotate(-45deg); }
-    main[data-hero="party"] .stage-torch.spr + .stage-torch.spr { left: auto; right: 19%; }
-    main[data-hero="party"] #enemy-name { font-size: 1.15rem; }
+    body[data-mobile-tab="combat"] main[data-hero="party"] #monster-portrait-wrap > #portrait-inner { height: 98%; }
+    body[data-mobile-tab="combat"] main[data-hero="party"] #stage-frame-wide[src] { display: block; }
+    body[data-mobile-tab="combat"] main[data-hero="party"] #stage-frame-tall { display: none; }
+    body[data-mobile-tab="combat"] main[data-hero="party"] .stage-torch.spr { display: inline-block; left: 19%; transform: scale(2.4) rotate(-45deg); }
+    body[data-mobile-tab="combat"] main[data-hero="party"] .stage-torch.spr + .stage-torch.spr { left: auto; right: 19%; }
+    body[data-mobile-tab="combat"] main[data-hero="party"] #enemy-name { font-size: 1.15rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7263,7 +7263,7 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
 
 /* Short phones: a shallower stage, so the party's HP stays above the dock. */
 @media (max-width: 1023px) and (min-height: 501px) and (max-height: 639px) {
-    main[data-hero="party"] #monster-portrait-wrap { max-height: 25dvh; }
+    body[data-mobile-tab="combat"] main[data-hero="party"] #monster-portrait-wrap { max-height: 25dvh; }
 }
 
 /* ── A boss's frame, built outward ──
@@ -7297,17 +7297,17 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
         overflow-x: hidden;
         pointer-events: none; /* the strip over the header stays the header's */
     }
-    main[data-hero="party"]:has(.boss-enemy) > * { pointer-events: auto; }
+    body[data-mobile-tab="combat"] main[data-hero="party"]:has(.boss-enemy) > * { pointer-events: auto; }
     /* Just above the header (55), under the hero tokens and dock; and not over an open profile menu. */
-    body:not(:has(#profile-picker-dropdown:not([hidden]))) main[data-hero="party"]:not(.scrolled):has(.boss-enemy) { z-index: 56; }
+    body[data-mobile-tab="combat"]:not(:has(#profile-picker-dropdown:not([hidden]))) main[data-hero="party"]:not(.scrolled):has(.boss-enemy) { z-index: 56; }
     /* Once scrolled, the page goes back under the header's edge. */
-    main[data-hero="party"].scrolled:has(.boss-enemy) { clip-path: inset(var(--over) 0 0); }
-    main[data-hero="party"] #enemy-panel.boss-enemy .stage-frame {
+    body[data-mobile-tab="combat"] main[data-hero="party"].scrolled:has(.boss-enemy) { clip-path: inset(var(--over) 0 0); }
+    body[data-mobile-tab="combat"] main[data-hero="party"] #enemy-panel.boss-enemy .stage-frame {
         inset: -14px -8px -12px;
         width: calc(100% + 16px);
         height: calc(100% + 26px);
     }
-    main[data-hero="party"] #enemy-panel.boss-enemy #monster-portrait-wrap > #portrait-inner { height: 76%; margin-top: 3%; }
+    body[data-mobile-tab="combat"] main[data-hero="party"] #enemy-panel.boss-enemy #monster-portrait-wrap > #portrait-inner { height: 76%; margin-top: 3%; }
 }
 
 /* ── Boss rush (#19) ── */
