@@ -19,7 +19,6 @@ import {
   FLOORS_PER_RENOWN,
   RUSH_START_BELOW,
   RUSH_UNLOCK_DUNGEON_INDEX,
-  RUSH_UNLOCK_PRESTIGES,
   type AchievementTierLabel,
   AVATAR_DEFS,
   BORDER_DEFS,
@@ -977,7 +976,7 @@ export function bossFrame(name: string): string {
 
 /** Whether the Rush tab shows at all (#19). */
 export function rushUnlocked(s: GameStateDict): boolean {
-  return s.dungeon_index >= RUSH_UNLOCK_DUNGEON_INDEX && s.total_prestiges >= RUSH_UNLOCK_PRESTIGES;
+  return s.dungeon_index >= RUSH_UNLOCK_DUNGEON_INDEX;
 }
 
 /** The Rush panel: the rules and rewards up front, the best rush, and the way in or out (#19). */

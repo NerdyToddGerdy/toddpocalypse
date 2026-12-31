@@ -42,7 +42,7 @@ Each class unlocks three abilities at levels 5, 10, and 20.
 
 ### Boss Rush
 
-From dungeon 3, after three Returns to Town, a run that has reached floor 20 can fight bosses back to back, starting 10 floors above its deepest and going one floor deeper each boss. It ends when the party falls, you leave, or you're away for over two minutes. The normal run waits untouched: a fall in the rush isn't a death.
+From dungeon 3, a run that has reached floor 20 can fight bosses back to back, starting 10 floors above its deepest and going one floor deeper each boss. It ends when the party falls, you leave, or you're away for over two minutes. The normal run waits untouched: a fall in the rush isn't a death.
 
 Each boss has the usual drop chance of a set piece, and a rune chance once the Rune Forge is built. Every fifth boss pays 1 renown, up to a quarter of what Return to Town would pay. There's no XP or gold, and each boss number pays once until you Return to Town or Venture. On phones the panel is under Renown.
 

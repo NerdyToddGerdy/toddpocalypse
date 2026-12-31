@@ -3,7 +3,7 @@ import { Character, type Rune } from "./character.js";
 import { getConstellationBonuses, CONSTELLATION_NODE_DEFS, type ConstellationBonuses } from "./constellations.js";
 export { CONSTELLATION_NODE_DEFS };
 import {
-  RUSH_AWAY_LIMIT_MS, RUSH_BOSSES_PER_RENOWN, RUSH_RENOWN_SHARE, RUSH_START_BELOW, RUSH_UNLOCK_DUNGEON_INDEX, RUSH_UNLOCK_PRESTIGES,
+  RUSH_AWAY_LIMIT_MS, RUSH_BOSSES_PER_RENOWN, RUSH_RENOWN_SHARE, RUSH_START_BELOW, RUSH_UNLOCK_DUNGEON_INDEX,
   count, readRush, type RushBest, type RushDict, type RushState,
 } from "./rush.js";
 export * from "./rush.js";
@@ -1376,7 +1376,7 @@ export class GameState {
   }
 
   get rushUnlocked(): boolean {
-    return this.dungeonIndex >= RUSH_UNLOCK_DUNGEON_INDEX && this.totalPrestiges >= RUSH_UNLOCK_PRESTIGES;
+    return this.dungeonIndex >= RUSH_UNLOCK_DUNGEON_INDEX;
   }
 
   /** The most renown this run's rushes can pay, at its deepest floor so far. */

@@ -10,7 +10,7 @@ test("a boss rush sets the run aside, survives a reload and can be left", async 
   await page.click("#start-btn");
   await expect(page.locator('[data-stab="rush"]')).toBeHidden();
 
-  // A run that has earned the rush: dungeon 3, three returns, floor 30.
+  // A run that has earned the rush: dungeon 3, floor 30.
   await page.evaluate((key) => {
     const d = JSON.parse(localStorage.getItem(key)!);
     Object.assign(d, { dungeon_index: 2, total_prestiges: 3, highest_level: 30, dungeon_level: 30, lifetime_kills: 100 });

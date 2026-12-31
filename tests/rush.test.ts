@@ -4,7 +4,7 @@ import { mulberry32 } from "../src/rng.js";
 import { parseSave } from "../src/save-text.js";
 import { buildRushHTML, rushUnlocked } from "../src/ui/html.js";
 
-/** Dungeon 3, three returns, floor 30 reached: a party that can rush. Floor 55 pays up to 2 renown. */
+/** Dungeon 3, floor 30 reached: a party that can rush. Floor 55 pays up to 2 renown. */
 function ready(seed = 1): GameState {
   const gs = new GameState("Hero", "fighter", mulberry32(seed));
   gs.dungeonIndex = 2;
@@ -25,8 +25,8 @@ function fell(gs: GameState): void {
 const reload = (gs: GameState) => GameState.fromDict(parseSave(gs.saveJson()));
 
 describe("unlock", () => {
-  it("needs dungeon 3, three returns and floor 20 this run", () => {
-    for (const lock of [(g: GameState) => { g.dungeonIndex = 1; }, (g: GameState) => { g.totalPrestiges = 2; }, (g: GameState) => { g.highestLevel = 19; }]) {
+  it("needs dungeon 3 and floor 20 this run", () => {
+    for (const lock of [(g: GameState) => { g.dungeonIndex = 1; }, (g: GameState) => { g.highestLevel = 19; }]) {
       const gs = ready();
       lock(gs);
       gs.startRush();
@@ -312,7 +312,7 @@ describe("panel", () => {
     const gs = ready();
     gs.highestLevel = 5;
     expect(buildRushHTML(JSON.parse(gs.respond()))).toContain(`data-action="start-rush" disabled`);
-    gs.totalPrestiges = 0;
+    gs.dungeonIndex = 1;
     expect(rushUnlocked(JSON.parse(gs.respond()))).toBe(false);
   });
 });

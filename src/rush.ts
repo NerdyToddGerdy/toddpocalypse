@@ -4,8 +4,6 @@ import type { Enemy } from "./dungeon.js";
 
 /** Dungeon 3 and on (dungeonIndex is 0 for the first dungeon). */
 export const RUSH_UNLOCK_DUNGEON_INDEX = 2;
-/** Returns to Town needed, ever. */
-export const RUSH_UNLOCK_PRESTIGES = 3;
 /** The first rush boss stands this many floors above the run's deepest. */
 export const RUSH_START_BELOW = 10;
 /** Bosses in one rush per renown point. */
