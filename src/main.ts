@@ -112,6 +112,9 @@ import {
   SLOT_LABELS,
   statRow,
   tabTitle,
+  buildRushHTML,
+  rushStatusLine,
+  rushUnlocked,
   critLabel,
   buildLootOddsHTML,
   awaitingFirstStrike,
@@ -414,7 +417,8 @@ function render(state: GameStateDict): void {
     const wantsEnrage = enemy.is_boss || !!enemy.is_elite;
     enrageEl.classList.toggle("active", wantsEnrage);
     if (wantsEnrage) {
-      const reduction = Math.floor((state.dungeon_level ?? 1) / 5);
+      const fightFloor = state.rush ? state.rush.start + state.rush.bosses : state.dungeon_level ?? 1;
+      const reduction = Math.floor(fightFloor / 5);
       const effectiveTrigger = Math.max(BOSS_ENRAGE_TRIGGER_MIN, BOSS_ENRAGE_TRIGGER - reduction);
       const effectiveStep    = Math.max(BOSS_ENRAGE_STEP_MIN,    BOSS_ENRAGE_STEP    - reduction);
 
@@ -566,6 +570,42 @@ function render(state: GameStateDict): void {
   updateLifetimeStats(state);
   updateShopBadge(state);
   updateTabVisibility(state);
+  renderRush(state);
+}
+
+let rushKey = "";
+/** The Rush tab, the line over the fight, and the word on how a rush ended (#19). */
+function renderRush(state: GameStateDict): void {
+  const unlocked = rushUnlocked(state);
+  const tab = document.querySelector<HTMLElement>(".stab-btn[data-stab='rush']")!;
+  if (!unlocked && tab.classList.contains("active")) document.querySelector<HTMLElement>(".stab-btn[data-stab='upgrades']")!.click();
+  tab.hidden = !unlocked;
+  $("rush-panel").classList.toggle("rush-locked", !unlocked);
+  const bar = $("rush-bar");
+  bar.hidden = !state.rush;
+  $("enemy-panel").classList.toggle("in-rush", !!state.rush);
+  if (state.rush) {
+    const line = rushStatusLine(state.rush);
+    if ($("rush-status").textContent !== line) $("rush-status").textContent = line;
+  }
+  if (state.rush_report) showRushToast(state.rush_report);
+  const html = unlocked ? buildRushHTML(state) : "";
+  // Rebuilt only on a change, so a button isn't swapped out under a tap.
+  if (html !== rushKey) $("rush-content").innerHTML = rushKey = html;
+}
+
+function showRushToast(report: string): void {
+  const el = document.createElement("div");
+  el.className = "achievement-toast homecoming-toast";
+  const title = document.createElement("div");
+  title.className = "toast-title";
+  title.textContent = "Boss rush over";
+  const body = document.createElement("div");
+  body.className = "toast-reward";
+  body.textContent = report;
+  el.append(title, body);
+  $("achievement-toast-container").append(el);
+  setTimeout(() => el.remove(), 9000);
 }
 
 let tabVisKey = "";
@@ -3030,7 +3070,7 @@ function lootTier(
 const TAB_PANELS: Record<string, string[]> = {
   combat:   ["enemy-panel", "party-panel", "constellation-panel", "loot-panel"],
   upgrade:  ["upgrades-panel"],
-  prestige: ["prestige-panel"],
+  prestige: ["prestige-panel", "rush-panel"],
   guild:    ["guild-hall-panel"],
   log:      ["log-panel"],
 };
@@ -3040,6 +3080,7 @@ const SIDEBAR_TAB_PANELS: Record<string, string[]> = {
   loot:          ["loot-panel"],
   prestige:      ["prestige-panel"],
   guild:         ["guild-hall-panel"],
+  rush:          ["rush-panel"],
   feats:         ["feats-panel"],
   log:           ["log-panel"],
 };
@@ -3175,12 +3216,17 @@ function placeRunControls(): void {
   const mq = window.matchMedia("(max-width: 1023px)");
   const actionBtns = $("action-btns");
   const next = $("renown-next");
+  const rush = $("rush-panel");
+  const rushSlot = rush.parentElement!;
   const headerSlot = actionBtns.parentElement!;
   const place = () => {
     if (mq.matches) {
       $("run-end-actions").append(actionBtns);
       $("run-end-lead").after(next);
+      // The rush sits with the other ways to use a run, above the shop (#19).
+      $("run-end-card").after(rush);
     } else {
+      rushSlot.insertBefore(rush, $("feats-panel"));
       headerSlot.append(actionBtns);
       $("run-end-card").before(next);
     }
@@ -4378,6 +4424,13 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (action === "sell") call("sellLoot", idx);
     else if (action === "upgrade") call("buyUpgrade", btn.dataset.char!, btn.dataset.type!);
     else if (action === "attack") strike();
+    else if (action === "start-rush") {
+      call("startRush");
+      // Phones: the fight is on the Combat tab.
+      document.querySelector<HTMLElement>(".mobile-tab-btn[data-tab='combat']")?.click();
+      document.querySelector("main")!.scrollTop = 0;
+    }
+    else if (action === "leave-rush") call("leaveRush");
     else if (action === "toggle-auto-attack") {
       autoAttackEnabled = !autoAttackEnabled;
       localStorage.setItem("autoAttack", autoAttackEnabled ? "1" : "0");

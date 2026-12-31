@@ -40,6 +40,12 @@ Each class unlocks three abilities at levels 5, 10, and 20.
 
 **Venture** — at dungeon level 40, leave your companions behind and venture to a new dungeon. Your lead character starts completely fresh — same class, but level 1 with no gear and no gold. Companions idle in the original dungeon and earn gold based on their DPS, which flows to you automatically. Prestige still works within the new dungeon, but only resets the lead — your companions keep idling back home.
 
+### Boss Rush
+
+From dungeon 3, a run that has reached floor 20 can fight bosses back to back, starting 10 floors above its deepest and going one floor deeper each boss. It ends when the party falls, you leave, or you're away for over two minutes. The normal run waits untouched: a fall in the rush isn't a death.
+
+Each boss has the usual drop chance of a set piece, and a rune chance once the Rune Forge is built. Every fifth boss pays 1 renown, up to a quarter of what Return to Town would pay. There's no XP or gold, and each boss number pays once until you Return to Town or Venture. On phones the panel is under Renown.
+
 ### Party
 
 Buy Party Slot II and III from the Prestige Shop to bring companions into the dungeon. Enemies attack a random living member each tick — companions act as extra lives. The lead character always gets first pick on any loot upgrade; displaced gear is automatically offered to companions before being sold.

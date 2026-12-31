@@ -1032,7 +1032,7 @@ main {
 #loot-panel h2,
 #feats-panel h2,
 #prestige-panel h2,
-#guild-hall-panel h2,
+#guild-hall-panel h2, #rush-panel h2,
 #log-panel h2 {
     font-size: 0.75rem;
     text-transform: uppercase;
@@ -1567,7 +1567,7 @@ main {
 
 /* Desktop: panels live inside the sidebar card — no individual borders */
 @media (min-width: 1024px) {
-    #upgrades-panel, #loot-panel, #prestige-panel, #guild-hall-panel, #feats-panel, #log-panel {
+    #upgrades-panel, #loot-panel, #prestige-panel, #guild-hall-panel, #rush-panel, #feats-panel, #log-panel {
         display: none;
         background: none;
         border: none;
@@ -2479,7 +2479,7 @@ main {
     #upgrades-panel,
     #loot-panel,
     #prestige-panel,
-    #guild-hall-panel,
+    #guild-hall-panel, #rush-panel,
     #feats-panel,
     #log-panel { display: none; }
 
@@ -2547,13 +2547,14 @@ main {
 
     #prestige-panel.prestige-locked  { display: none !important; }
     #guild-hall-panel.guild-locked   { display: none !important; }
+    #rush-panel.rush-locked          { display: none !important; }
 
     /* Let panels expand to full content height so main's scroll handles the whole shop tab.
        flex-shrink:0 prevents the flex algorithm from capping panel heights.
        !important needed because global panel rules are declared after this block. */
     #upgrades-panel,
     #prestige-panel,
-    #guild-hall-panel {
+    #guild-hall-panel, #rush-panel {
         overflow-y: visible !important;
         max-height: none !important;
         flex-shrink: 0;
@@ -2694,7 +2695,7 @@ main {
 #stat-party-gold-bonus { color: #fcd34d; font-weight: 600; font-size: 0.8em; }
 
 /* ── Guild Hall panel ── */
-#guild-hall-panel {
+#guild-hall-panel, #rush-panel {
     background: var(--bg-1);
     border: 1px solid var(--gold);
     border-radius: 10px;
@@ -3661,6 +3662,7 @@ footer {
 [data-theme="inferno"] #loot-panel,
 [data-theme="inferno"] #prestige-panel,
 [data-theme="inferno"] #guild-hall-panel,
+[data-theme="inferno"] #rush-panel,
 [data-theme="inferno"] #log-panel,
 [data-theme="inferno"] #settings-panel {
     border-color: #6e2e08;
@@ -3696,6 +3698,7 @@ footer {
 [data-theme="void-rift"] #loot-panel,
 [data-theme="void-rift"] #prestige-panel,
 [data-theme="void-rift"] #guild-hall-panel,
+[data-theme="void-rift"] #rush-panel,
 [data-theme="void-rift"] #settings-panel {
     border-color: #2a1060;
     box-shadow: 0 0 20px color-mix(in srgb, var(--arcane-deep) 12%, transparent), inset 0 0 30px rgba(0,0,0,0.6);
@@ -3737,6 +3740,7 @@ footer {
 [data-theme="bloodmoon"] #loot-panel,
 [data-theme="bloodmoon"] #prestige-panel,
 [data-theme="bloodmoon"] #guild-hall-panel,
+[data-theme="bloodmoon"] #rush-panel,
 [data-theme="bloodmoon"] #settings-panel {
     border-color: #5a0f1e;
     box-shadow: 0 0 18px rgba(220,20,60,0.1), inset 0 0 32px rgba(0,0,0,0.5);
@@ -3771,6 +3775,7 @@ footer {
 [data-theme="frost-crypt"] #loot-panel,
 [data-theme="frost-crypt"] #prestige-panel,
 [data-theme="frost-crypt"] #guild-hall-panel,
+[data-theme="frost-crypt"] #rush-panel,
 [data-theme="frost-crypt"] #settings-panel {
     border-color: #1e3a60;
     box-shadow: 0 0 18px rgba(56,189,248,0.08), inset 0 0 32px rgba(0,0,0,0.55);
@@ -3806,6 +3811,7 @@ footer {
 [data-theme="necropolis"] #loot-panel,
 [data-theme="necropolis"] #prestige-panel,
 [data-theme="necropolis"] #guild-hall-panel,
+[data-theme="necropolis"] #rush-panel,
 [data-theme="necropolis"] #settings-panel {
     border-color: #1a3a1a;
     box-shadow: 0 0 18px rgba(74,222,128,0.08), inset 0 0 32px rgba(0,0,0,0.6);
@@ -3838,6 +3844,7 @@ footer {
 [data-theme] section h2,
 [data-theme] #prestige-panel h2,
 [data-theme] #guild-hall-panel h2,
+[data-theme] #rush-panel h2,
 [data-theme] #settings-panel h2,
 [data-theme] #log-panel h2 {
     display: flex;
@@ -3848,6 +3855,7 @@ footer {
 [data-theme] section h2::before,
 [data-theme] #prestige-panel h2::before,
 [data-theme] #guild-hall-panel h2::before,
+[data-theme] #rush-panel h2::before,
 [data-theme] #settings-panel h2::before,
 [data-theme] #log-panel h2::before {
     content: '';
@@ -3858,6 +3866,7 @@ footer {
 [data-theme] section h2::after,
 [data-theme] #prestige-panel h2::after,
 [data-theme] #guild-hall-panel h2::after,
+[data-theme] #rush-panel h2::after,
 [data-theme] #settings-panel h2::after,
 [data-theme] #log-panel h2::after {
     content: '';
@@ -3872,6 +3881,7 @@ footer {
 [data-theme] #loot-panel,
 [data-theme] #prestige-panel,
 [data-theme] #guild-hall-panel,
+[data-theme] #rush-panel,
 [data-theme] #log-panel,
 [data-theme] #settings-panel {
     outline: 1px solid var(--gold);
@@ -6177,7 +6187,7 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
 /* Every panel is a sheet: ruled lines, and the stack of paper underneath. The
    inner double rule comes from the shared [data-theme] panel outline. */
 [data-theme="ledger"] :is(#enemy-panel, #party-panel, #sidebar, #upgrades-panel, #loot-panel,
-    #prestige-panel, #guild-hall-panel, #feats-panel, #log-panel, #settings-panel, #creation-box) {
+    #prestige-panel, #guild-hall-panel, #rush-panel, #feats-panel, #log-panel, #settings-panel, #creation-box) {
     background-image: repeating-linear-gradient(
         to bottom,
         transparent,
@@ -7181,7 +7191,7 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
     }
     #enemy-hp-bar, .hp-bar-wrap { border-radius: 3px; }
     #first-steps { text-align: center; }
-    [data-theme] main > * :is(#party-panel, #loot-panel, #upgrades-panel, #prestige-panel, #guild-hall-panel) { outline: none; }
+    [data-theme] main > * :is(#party-panel, #loot-panel, #upgrades-panel, #prestige-panel, #guild-hall-panel, #rush-panel) { outline: none; }
     /* One screen is a label, not a choice. */
     body[data-mobile-tab="combat"] #hero-bar:has(.hero-screens:only-child > .hero-screen-chip:only-child) { display: none; }
 
@@ -7298,4 +7308,33 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
         height: calc(100% + 26px);
     }
     main[data-hero="party"] #enemy-panel.boss-enemy #monster-portrait-wrap > #portrait-inner { height: 76%; margin-top: 3%; }
+}
+
+/* ── Boss rush (#19) ── */
+#rush-content { font-size: 0.78rem; line-height: 1.5; }
+#rush-content h3 { font-size: 0.75rem; margin: 10px 0 2px; color: var(--parchment); }
+#rush-content ul { margin: 0; padding-left: 18px; }
+.rush-note { color: var(--parchment-dim); margin-top: 6px; }
+.rush-best { margin: 10px 0; }
+.rush-btn, #rush-bar button {
+    background: var(--bg-2);
+    color: var(--parchment);
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+}
+.rush-btn { width: 100%; min-height: 44px; }
+.rush-btn:disabled { color: var(--parchment-dim); border-style: dashed; cursor: not-allowed; }
+#rush-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+}
+#rush-bar[hidden] { display: none; }
+#rush-bar button { padding: 4px 12px; min-height: 32px; }
+@media (max-width: 1023px) {
+    #run-end-card + #rush-panel { margin-bottom: 14px; }
 }

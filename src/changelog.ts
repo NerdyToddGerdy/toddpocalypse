@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.70.2";
+export const VERSION = "v2.71.0";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,15 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.71.0",
+    date: "2026-12-31",
+    changes: [
+      "Boss rush: from dungeon 3, a Rush tab (on phones, under Renown) sends the party against bosses back to back, each a floor deeper, with no healing between them beyond the usual. It opens once a run has reached floor 20",
+      "Each boss can drop a set piece or a rune, and every fifth pays 1 renown, up to a quarter of what Return to Town would pay. No XP or gold. Each boss number pays once a run",
+      "Your run waits while you rush: falling or leaving costs nothing",
+    ],
+  },
   {
     version: "v2.70.2",
     date: "2026-12-30",

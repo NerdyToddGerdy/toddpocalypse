@@ -2,6 +2,11 @@ import { defaultRng, newId, type RNG } from "./rng.js";
 import { Character, type Rune } from "./character.js";
 import { getConstellationBonuses, CONSTELLATION_NODE_DEFS, type ConstellationBonuses } from "./constellations.js";
 export { CONSTELLATION_NODE_DEFS };
+import {
+  RUSH_AWAY_LIMIT_MS, RUSH_BOSSES_PER_RENOWN, RUSH_RENOWN_SHARE, RUSH_START_BELOW, RUSH_UNLOCK_DUNGEON_INDEX,
+  count, readRush, type RushBest, type RushDict, type RushState,
+} from "./rush.js";
+export * from "./rush.js";
 export type { ConstellationBonuses };
 import { Party } from "./party.js";
 import { GearItem, getItem, getSetItem, SET_DEFS, gearPower, QUAL, SLOTS, autoSellThreshold, qualityOdds, enchantLabel, rollEnchant, type GearItemDict, type Slot } from "./gear.js";
@@ -482,6 +487,15 @@ export interface GameStateDict {
   constellation_nodes?: string[];             // legacy format — levels default to 1 on load
   constellation_node_levels?: Record<string, number>;
   party_version?: number;
+  /** A boss rush in progress (#19). `enemy` stays the normal run's. */
+  rush?: RushDict;
+  /** Rush bosses already rewarded since the last Return to Town or Venture. */
+  rush_paid?: number;
+  /** Renown rushes have paid since the last Return to Town or Venture. */
+  rush_renown?: number;
+  rush_best?: RushBest;
+  /** Live snapshots only: what the rush that just ended brought. */
+  rush_report?: string;
 }
 
 /** Per-tick party flags and totals, gathered once per tick by GameState.scanParty(). */
@@ -646,6 +660,14 @@ export class GameState {
   consumableCharges: Partial<Record<ConsumableId, number>> = {};
   /** Tracks whether Last Stand has fired this floor. */
   lastStandUsedThisFloor = false;
+  /** The boss rush in progress, or null in the normal run (#19). */
+  rush: RushState | null = null;
+  /** Rush bosses already rewarded this run: each one pays once. */
+  rushPaid = 0;
+  /** Renown rushes have paid this run; capped by {@link rushRenownCap}. */
+  rushRenown = 0;
+  rushBest: RushBest = { bosses: 0, floor: 0, dungeon: 0 };
+  private pendingRushReport = "";
 
   private _cbCache: ConstellationBonuses | null = null;
   private _achCache: Record<string, number> = {};
@@ -736,7 +758,7 @@ export class GameState {
     }
 
     // Corruption: scales with floor depth × dungeon number (dungeon 2+ only)
-    const corruptionDepth = this.dungeonIndex >= 1 ? Math.max(0, this.dungeonLevel - CORRUPTION_FLOOR) : 0;
+    const corruptionDepth = this.dungeonIndex >= 1 ? Math.max(0, this.fightFloor - CORRUPTION_FLOOR) : 0;
     const corruptionMult = Math.min(20, corruptionDepth * this.dungeonIndex);
     const healReduction = Math.min(0.90, corruptionMult * CORRUPTION_HEAL_REDUCTION_PER_FLOOR);
 
@@ -749,7 +771,7 @@ export class GameState {
       this.onPlayerDeath();
     }
     // Auto-prestige: fire when enabled and preview meets threshold
-    if (this.autoPrestigeEnabled && this.highestLevel >= PRESTIGE_UNLOCK_LEVEL &&
+    if (!this.rush && this.autoPrestigeEnabled && this.highestLevel >= PRESTIGE_UNLOCK_LEVEL &&
         this.prestigePointsPreview() >= this.autoPrestigeThreshold) {
       this.doPrestige();
     }
@@ -1340,12 +1362,139 @@ export class GameState {
   /** Attack multiplier applied to boss/elite after the effective enrage trigger.
    *  Both trigger and step shrink by 1s per 5 dungeon floors, each floored at 5s. */
   get bossEnrageMult(): number {
-    const reduction = Math.floor(this.dungeonLevel / 5);
+    const reduction = Math.floor(this.fightFloor / 5);
     const trigger = Math.max(BOSS_ENRAGE_TRIGGER_MIN, BOSS_ENRAGE_TRIGGER - reduction);
     const step    = Math.max(BOSS_ENRAGE_STEP_MIN,    BOSS_ENRAGE_STEP    - reduction);
     if (this.bossEncounterTime < trigger) return 1.0;
     const stacks = Math.floor((this.bossEncounterTime - trigger) / step) + 1;
     return 1.5 ** stacks;
+  }
+
+  /** The floor of the fight on screen: a rush boss's in a rush, else the run's. */
+  get fightFloor(): number {
+    return this.rush ? this.rush.start + this.rush.bosses : this.dungeonLevel;
+  }
+
+  get rushUnlocked(): boolean {
+    return this.dungeonIndex >= RUSH_UNLOCK_DUNGEON_INDEX;
+  }
+
+  /** The most renown this run's rushes can pay, at its deepest floor so far. */
+  get rushRenownCap(): number {
+    if (this.highestLevel < PRESTIGE_UNLOCK_LEVEL) return 0;
+    return Math.floor(this.prestigePointsPreview() / RUSH_RENOWN_SHARE);
+  }
+
+  /** Unlocked, and this run has been deep enough to Return to Town. */
+  get rushReady(): boolean {
+    return this.rushUnlocked && this.highestLevel >= PRESTIGE_UNLOCK_LEVEL && !this.needsHeroCreation;
+  }
+
+  /** Sets the run aside and calls the first boss, with the party at full HP. */
+  startRush(): string {
+    if (this.rush || !this.rushReady) return this.respond();
+    this.rush = {
+      start: Math.max(1, this.highestLevel - RUSH_START_BELOW),
+      bosses: 0, renown: 0, items: 0, runes: 0,
+      held: {
+        enemy: this.enemy,
+        encounterTime: this.bossEncounterTime,
+        health: this.party.team.map(c => c.health / c.maxHealth),
+        effects: this.activeEffects,
+        cooldowns: { ...this.skillCooldowns },
+        lastStandUsed: this.lastStandUsedThisFloor,
+      },
+    };
+    for (const c of this.party.team) c.health = c.maxHealth;
+    this.activeEffects = {};
+    this.lastStandUsedThisFloor = false;
+    this.bossEncounterTime = 0;
+    this.enemy = this.nextRushBoss();
+    this.addLog("Boss rush. Your run waits where you left it.");
+    return this.respond();
+  }
+
+  leaveRush(): string {
+    this.endRush("You left the rush");
+    return this.respond();
+  }
+
+  private nextRushBoss(): Enemy {
+    const floor = this.fightFloor;
+    return generateBoss(floor, this.dungeonIndex, this.party.team.length, floor % 5 === 4, this.rng);
+  }
+
+  /** Puts the run back as it was. Rewards already won stay. */
+  private endRush(how: string): void {
+    const rush = this.rush;
+    if (!rush) return;
+    this.rush = null;
+    const { held } = rush;
+    this.enemy = held.enemy;
+    this.bossEncounterTime = held.encounterTime;
+    this.activeEffects = held.effects;
+    this.lastStandUsedThisFloor = held.lastStandUsed;
+    // A skill used in the rush stays used; rush kills don't hurry the run's cooldowns.
+    for (const [id, left] of Object.entries(held.cooldowns)) {
+      this.skillCooldowns[id] = Math.max(left, this.skillCooldowns[id] ?? 0);
+    }
+    this.party.team.forEach((c, i) => { c.health = c.maxHealth * (held.health[i] ?? 1); });
+    const n = (v: number, one: string, many = `${one}s`) => `${v} ${v === 1 ? one : many}`;
+    this.pendingRushReport = `${how} after ${n(rush.bosses, "boss", "bosses")}: +${rush.renown} renown, ${n(rush.items, "item")}, ${n(rush.runes, "rune")}.`;
+    this.addLog(this.pendingRushReport);
+  }
+
+  /**
+   * A rush boss falls. No XP or gold, and each boss number pays only once a run,
+   * so rushing again and again can't be farmed.
+   */
+  private onRushBossDeath(): void {
+    const rush = this.rush!;
+    const floor = this.fightFloor;
+    rush.bosses += 1;
+    this.bossEncounterTime = 0;
+    for (const bag of [this.activeEffects, this.skillCooldowns]) {
+      for (const key of Object.keys(bag)) {
+        bag[key] -= 1;
+        if (bag[key] <= 0) delete bag[key];
+      }
+    }
+    if (rush.bosses > this.rushBest.bosses) this.rushBest = { bosses: rush.bosses, floor, dungeon: this.dungeonIndex + 1 };
+    this.addLog(`${this.enemy.name} falls.`);
+    this.autoCastSkill();
+    this.healAfterKill();
+
+    if (rush.bosses > this.rushPaid) {
+      this.rushPaid = rush.bosses;
+      this.lifetimeBossKills += 1;
+      this.runAutoSeller();
+      this.runAutoEquip();
+      if (this.lootPool.length < this.lootMax && this.rng() < this.dropChanceBreakdown().total) {
+        // Gear is never better than the run has reached.
+        const drop = randomSetDrop(Math.min(floor, this.highestLevel) + this.dungeonIndex * 5, this.rng);
+        this.lootPool.push(drop);
+        rush.items += 1;
+        if (drop.quality === "divine") this.lifetimeDivine = 1;
+        else if (QUAL.indexOf(drop.quality as typeof QUAL[number]) >= QUAL.indexOf("legendary")) this.lifetimeLegendary = 1;
+        this.addLog(`Dropped: ${drop.getName()}.`);
+      }
+      if (this.guildLevel("rune_forge") >= 1 && this.rng() < BOSS_RUNE_CHANCE) {
+        this.dropRandomLesserRune("Boss", BOSS_RUNE_CHANCE);
+        rush.runes += 1;
+      }
+      this._lootCache = null;
+    }
+    // Renown is counted apart from the drops: climbing further raises the cap.
+    if (rush.bosses % RUSH_BOSSES_PER_RENOWN === 0 &&
+        this.rushRenown < Math.min(this.rushRenownCap, rush.bosses / RUSH_BOSSES_PER_RENOWN)) {
+      this.rushRenown += 1;
+      this.prestigePoints += 1;
+      rush.renown += 1;
+      this.addLog(`Boss rush: ${rush.bosses} bosses. +1 renown.`);
+    }
+    if (this.hasSetEffect("cooldown_reset")) this.skillCooldowns = {};
+    this.enemy = this.nextRushBoss();
+    this.checkAchievements();
   }
 
   /** Calculates how many prestige points the player would earn if they prestiged right now. */
@@ -1356,6 +1505,9 @@ export class GameState {
   /** Advances to the next dungeon, leaving companions behind as idle earners. Returns serialized JSON. */
   venture(): string {
     if (this.highestLevel < ventureUnlockLevel(this.dungeonIndex)) return this.respond();
+    this.endRush("You left the rush");
+    this.rushPaid = 0;
+    this.rushRenown = 0;
 
     const companions = this.party.team.slice(1);
     this.idleGoldRate += companions.reduce((sum, c) => sum + this.effectiveDps(c), 0) * IDLE_GOLD_RATE;
@@ -1568,6 +1720,9 @@ export class GameState {
 
   private doPrestige(): void {
     if (this.highestLevel < PRESTIGE_UNLOCK_LEVEL) return;
+    this.endRush("You left the rush");
+    this.rushPaid = 0;
+    this.rushRenown = 0;
     const earned = this.prestigePointsPreview();
 
     this.lifetimeKills += this.kills;
@@ -1642,6 +1797,9 @@ export class GameState {
   /** Hard-resets all progress and records the lead hero in the Hall of Fame. Requires dungeonIndex >= 1. */
   retireHero(): string {
     if (this.dungeonIndex < 1) return this.respond();
+    this.endRush("You left the rush");
+    this.rushPaid = 0;
+    this.rushRenown = 0;
 
     const lead = this.party.team[0];
     const score = lead.level + this.dungeonIndex * 100 + this.totalPrestiges * 25;
@@ -2063,7 +2221,10 @@ export class GameState {
       dps_breakdown: this.partyDpsBreakdown(),
       loot_odds: this.lootOdds(),
       consumables: this.consumableViews(),
+      ...(this.rush ? { enemy: this.enemyDict(this.enemy), monsters_left: 0 } : {}),
+      ...(this.pendingRushReport ? { rush_report: this.pendingRushReport } : {}),
     };
+    this.pendingRushReport = "";
     this._stateCache = dict;
     this._lastJson = JSON.stringify(dict);
     this.pendingAchievements = [];
@@ -2083,24 +2244,24 @@ export class GameState {
 
   /** Returns a plain-object snapshot of all game state, used by respond() and fromDict(). */
   toDict(): GameStateDict {
+    const runEnemy = this.rush?.held.enemy ?? this.enemy;
+    let rush: RushDict | undefined;
+    if (this.rush) {
+      const { enemy: _enemy, ...held } = this.rush.held;
+      rush = { ...this.rush, held, boss: this.enemy };
+    }
     return {
+      ...(rush ? { rush } : {}),
+      rush_paid: this.rushPaid,
+      rush_renown: this.rushRenown,
+      rush_best: { ...this.rushBest },
       dungeon_level: this.dungeonLevel,
       gold: this.gold,
       kills: this.kills,
       deaths: this.deaths,
       highest_level: this.highestLevel,
-      monsters_left: this.enemy.isBoss ? 0 : killsForFloor(this.dungeonLevel) - this.floorKills,
-      enemy: {
-        name: this.enemy.name,
-        level: this.enemy.level,
-        hp: Math.max(0.0, this.enemy.hp),
-        max_hp: this.enemy.max_hp,
-        xp_reward: this.enemy.xp_reward,
-        gold_reward: this.enemy.gold_reward,
-        attack_dps: this.enemy.attack_dps,
-        is_boss: this.enemy.isBoss,
-        is_elite: this.enemy.isElite,
-      },
+      monsters_left: runEnemy.isBoss ? 0 : killsForFloor(this.dungeonLevel) - this.floorKills,
+      enemy: this.enemyDict(runEnemy),
       party: this.party.team.map((c) => c.toDict()),
       loot_pool: (this._lootCache !== null && this._lootCache.length === this.lootPool.length ? this._lootCache : (this._lootCache = this.lootPool.map((i) => i.toDict()))),
       upgrades: (this._upgradesCache ??= Object.fromEntries(
@@ -2201,6 +2362,20 @@ export class GameState {
       constellation_shards: this.constellationShards,
       constellation_node_levels: Object.fromEntries(this.constellationNodeLevels),
       party_version: this.partyVersion,
+    };
+  }
+
+  private enemyDict(e: Enemy): EnemyDict {
+    return {
+      name: e.name,
+      level: e.level,
+      hp: Math.max(0.0, e.hp),
+      max_hp: e.max_hp,
+      xp_reward: e.xp_reward,
+      gold_reward: e.gold_reward,
+      attack_dps: e.attack_dps,
+      is_boss: e.isBoss,
+      is_elite: e.isElite,
     };
   }
 
@@ -2331,11 +2506,13 @@ export class GameState {
    * A party with no gear deals no damage, so it brings back nothing.
    */
   applyAway(elapsedMs: number): AwayReport {
+    if (this.rush && elapsedMs > RUSH_AWAY_LIMIT_MS) this.endRush("The rush ended while you were away,");
     const goldBefore = this.gold;
     this.applyOfflineProgress(elapsedMs);
     const report: AwayReport = { gold: this.gold - goldBefore, kills: 0, levels: 0, items: 0, floor: this.dungeonLevel };
     const dps = this.lastingDps();
-    if (elapsedMs <= 0 || dps <= 0) return report;
+    // A rush still under way picks up where it was: nobody fights in the gap.
+    if (this.rush || elapsedMs <= 0 || dps <= 0) return report;
 
     const floor = this.awayFloor(dps);
     const enemy = generateEnemy(floor, this.dungeonIndex, () => 0.5);
@@ -2424,17 +2601,8 @@ export class GameState {
     return generateEnemy(this.dungeonLevel, this.dungeonIndex, this.rng);
   }
 
-  /** Handles enemy defeat: awards XP/gold/loot, applies pending party abilities, and advances the floor. */
-  onEnemyDeath(): void {
-    this.bossEncounterTime = 0;
-    for (const key of Object.keys(this.activeEffects)) {
-      this.activeEffects[key] -= 1;
-      if (this.activeEffects[key] <= 0) delete this.activeEffects[key];
-    }
-    for (const key of Object.keys(this.skillCooldowns)) {
-      this.skillCooldowns[key] -= 1;
-      if (this.skillCooldowns[key] <= 0) delete this.skillCooldowns[key];
-    }
+  /** Auto-skill: after a kill, fires the next ready skill in the cycle. */
+  private autoCastSkill(): void {
     if (this.autoSkillEnabled && Object.keys(this.activeEffects).length === 0) {
       const owned = Object.keys(SKILL_DEFS).filter(id => this.guildLevel(id) > 0);
       const n = owned.length;
@@ -2446,6 +2614,47 @@ export class GameState {
         }
       }
     }
+  }
+
+  /** The healing that follows any kill. */
+  private healAfterKill(): void {
+    for (const c of this.party.team) {
+      c.health = Math.min(c.maxHealth, c.health + (c.maxHealth - c.health) * COMBAT_HEAL_FRACTION);
+    }
+
+    // Druid wild_growth: heals all living members 2% maxHP on each kill
+    if (this.party.team.some(c => c.isAlive() && c.abilities.includes("wild_growth"))) {
+      for (const c of this.party.team) {
+        if (c.isAlive()) c.health = Math.min(c.maxHealth, c.health + c.maxHealth * 0.02);
+      }
+    }
+
+    // Bloodstone: heal party on each kill, scales with level
+    let bloodHealFrac = 0;
+    for (const c of this.party.team) {
+      const bloodSlot = c.artifactSlots.find(s => s?.id === "bloodstone");
+      if (bloodSlot) bloodHealFrac += ARTIFACT_DEFS[bloodSlot.id].effectValue * (bloodSlot.level + 1);
+    }
+    if (bloodHealFrac > 0) {
+      for (const ally of this.party.team) {
+        ally.health = Math.min(ally.maxHealth, ally.health + ally.maxHealth * bloodHealFrac);
+      }
+    }
+  }
+
+  /** Handles enemy defeat: awards XP/gold/loot, applies pending party abilities, and advances the floor. */
+  onEnemyDeath(): void {
+    if (this.rush) { this.onRushBossDeath(); return; }
+    this.bossEncounterTime = 0;
+    for (const key of Object.keys(this.activeEffects)) {
+      this.activeEffects[key] -= 1;
+      if (this.activeEffects[key] <= 0) delete this.activeEffects[key];
+    }
+    for (const key of Object.keys(this.skillCooldowns)) {
+      this.skillCooldowns[key] -= 1;
+      if (this.skillCooldowns[key] <= 0) delete this.skillCooldowns[key];
+    }
+    this.autoCastSkill();
     const name = this.enemy.name;
     this.lifetimeEnemyKills[name] = (this.lifetimeEnemyKills[name] ?? 0) + 1;
     if (this.enemy.isElite) this.lifetimeEliteKills += 1;
@@ -2459,7 +2668,6 @@ export class GameState {
       const compassSlot = c.artifactSlots.find(s => s?.id === "phantom_compass");
       const xpMult = compassSlot ? 1 + ARTIFACT_DEFS["phantom_compass"].effectValue * (compassSlot.level + 1) : 1;
       c.gainXp(xp * xpMult * constellationXpMult);
-      c.health = Math.min(c.maxHealth, c.health + (c.maxHealth - c.health) * COMBAT_HEAL_FRACTION);
       while (c.pendingPartyAbilities.length > 0) {
         const ability = c.pendingPartyAbilities.shift()!;
         if (ability === "battle_standard") {
@@ -2485,24 +2693,7 @@ export class GameState {
     if (this.killStreak > this.lifetimeBestKillStreak) this.lifetimeBestKillStreak = this.killStreak;
     if (this.party.team.some((c, i) => c.level > levelsBeforeXp[i])) this.partyVersion++;
 
-    // Druid wild_growth: heals all living members 2% maxHP on each kill
-    if (this.party.team.some(c => c.isAlive() && c.abilities.includes("wild_growth"))) {
-      for (const c of this.party.team) {
-        if (c.isAlive()) c.health = Math.min(c.maxHealth, c.health + c.maxHealth * 0.02);
-      }
-    }
-
-    // Bloodstone: heal party on each kill, scales with level
-    let bloodHealFrac = 0;
-    for (const c of this.party.team) {
-      const bloodSlot = c.artifactSlots.find(s => s?.id === "bloodstone");
-      if (bloodSlot) bloodHealFrac += ARTIFACT_DEFS[bloodSlot.id].effectValue * (bloodSlot.level + 1);
-    }
-    if (bloodHealFrac > 0) {
-      for (const ally of this.party.team) {
-        ally.health = Math.min(ally.maxHealth, ally.health + ally.maxHealth * bloodHealFrac);
-      }
-    }
+    this.healAfterKill();
 
     this.runAutoSeller(); // sell existing loot before new drops land
     this.runAutoEquip();  // equip existing loot before new drops land
@@ -2601,6 +2792,8 @@ export class GameState {
 
   /** Handles party wipe: increments deaths, resets to checkpoint, and fully restores all HP. */
   onPlayerDeath(): void {
+    // A rush costs the run nothing: no death, no lost floor, no broken streak.
+    if (this.rush) { this.endRush("The party fell"); return; }
     this.deaths += 1;
     this.killStreak = 0;
     this.deathFloors[this.dungeonLevel] = (this.deathFloors[this.dungeonLevel] ?? 0) + 1;
@@ -2970,6 +3163,19 @@ export class GameState {
       isBoss: d.enemy.is_boss ?? false,
       isElite: d.enemy.is_elite ?? false,
     };
+
+    gs.rushPaid = count(d.rush_paid, 100_000);
+    gs.rushRenown = count(d.rush_renown);
+    gs.rushBest = {
+      bosses: count(d.rush_best?.bosses, 100_000),
+      floor: count(d.rush_best?.floor, 200_000),
+      dungeon: count(d.rush_best?.dungeon),
+    };
+    const saved = readRush(d.rush, gs.enemy);
+    if (saved) {
+      gs.rush = saved.rush;
+      gs.enemy = saved.boss;
+    }
 
     return gs;
   }
