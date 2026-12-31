@@ -4,6 +4,12 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.71.0 — 2026-12-31
+
+- Boss rush: from dungeon 3, after three Returns to Town, a Rush tab (on phones, under Renown) sends the party against bosses back to back, each a floor deeper, with no healing between them beyond the usual. It opens once a run has reached floor 20
+- Each boss can drop a set piece or a rune, and every fifth pays 1 renown, up to a quarter of what Return to Town would pay. No XP or gold. Each boss number pays once a run
+- Your run waits while you rush: falling or leaving costs nothing
+
 ## v2.70.2 — 2026-12-30
 
 - Settings and the foot of the page link to the rest of the Nerdy Gerdy games

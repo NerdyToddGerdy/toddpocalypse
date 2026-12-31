@@ -11,6 +11,15 @@ import {
   type SummaryLine,
   type ConsumableView,
   OFFLINE_GOLD_CAP_SECONDS,
+  BOSS_RUNE_CHANCE,
+  PRESTIGE_UNLOCK_LEVEL,
+  RUSH_AWAY_LIMIT_MS,
+  RUSH_BOSSES_PER_RENOWN,
+  RUSH_RENOWN_SHARE,
+  FLOORS_PER_RENOWN,
+  RUSH_START_BELOW,
+  RUSH_UNLOCK_DUNGEON_INDEX,
+  RUSH_UNLOCK_PRESTIGES,
   type AchievementTierLabel,
   AVATAR_DEFS,
   BORDER_DEFS,
@@ -964,4 +973,52 @@ export function saveSlotsHTML(slots: SlotInfo[], active: number): string {
 /** The stage frame for a boss: its title, the word after "The". Files: public/frame_*.png, public/scene_*.png. */
 export function bossFrame(name: string): string {
   return name.split(" ")[1].toLowerCase();
+}
+
+/** Whether the Rush tab shows at all (#19). */
+export function rushUnlocked(s: GameStateDict): boolean {
+  return s.dungeon_index >= RUSH_UNLOCK_DUNGEON_INDEX && s.total_prestiges >= RUSH_UNLOCK_PRESTIGES;
+}
+
+/** The Rush panel: the rules and rewards up front, the best rush, and the way in or out (#19). */
+export function buildRushHTML(s: GameStateDict): string {
+  const floor = s.rush ? s.rush.start : Math.max(1, s.highest_level - RUSH_START_BELOW);
+  const ready = s.highest_level >= PRESTIGE_UNLOCK_LEVEL;
+  const paid = s.rush_paid ?? 0;
+  const cap = Math.floor(s.prestige_points_preview / RUSH_RENOWN_SHARE);
+  const capFloor = PRESTIGE_UNLOCK_LEVEL + (RUSH_RENOWN_SHARE - 1) * FLOORS_PER_RENOWN;
+  const renown = cap
+    ? `Renown this run: ${s.rush_renown ?? 0} of ${cap}. One for every ${RUSH_RENOWN_SHARE} that Return to Town would pay`
+    : `No renown yet: reach floor ${capFloor} this run`;
+  const best = s.rush_best;
+  const drop = s.loot_odds ? `a ${formatOdds(s.loot_odds.drop.total)} chance` : "the usual chance";
+  const rune = (s.guild_upgrades["rune_forge"] ?? 0) > 0 ? ` and a ${formatOdds(BOSS_RUNE_CHANCE)} chance of a rune` : "";
+  const button = s.rush
+    ? `<button class="rush-btn" data-action="leave-rush">Leave the rush</button>`
+    : `<button class="rush-btn" data-action="start-rush"${ready ? "" : " disabled"}>Start boss rush</button>`;
+  return `
+    <p>Bosses back to back, each a floor deeper than the last${ready ? `, from floor ${floor}` : ""}. It lasts until the party falls or you leave.</p>
+    <h3>Rewards</h3>
+    <ul>
+      <li>Every ${RUSH_BOSSES_PER_RENOWN}th boss: +1 renown, up to this run's limit</li>
+      <li>Each boss: ${drop} of a set piece${rune}</li>
+      <li>No XP or gold</li>
+    </ul>
+    <p class="rush-note">${renown}.</p>
+    <p class="rush-note">Each boss number pays once until you Return to Town.${paid ? ` Paid so far: up to boss ${paid}.` : ""}</p>
+    <h3>Your run</h3>
+    <ul>
+      <li>Waits where you left it: floor, enemy and HP</li>
+      <li>Falling here isn't a death and costs nothing</li>
+      <li>The party starts at full HP and heals only as it does after any kill</li>
+      <li>Away over ${RUSH_AWAY_LIMIT_MS / 60_000} minutes ends the rush; what you won stays</li>
+    </ul>
+    <p class="rush-best">${best?.bosses ? `Best rush: ${best.bosses} ${best.bosses === 1 ? "boss" : "bosses"}, to floor ${best.floor} of dungeon ${best.dungeon}.` : "No rush yet."}</p>
+    ${button}
+    ${ready || s.rush ? "" : `<p class="rush-note">Reach floor ${PRESTIGE_UNLOCK_LEVEL} this run first.</p>`}`;
+}
+
+/** The line over the fight while a rush is on. */
+export function rushStatusLine(rush: NonNullable<GameStateDict["rush"]>): string {
+  return `Boss rush · boss ${rush.bosses + 1} · +${rush.renown} renown`;
 }

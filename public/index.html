@@ -179,6 +179,10 @@
           </div>
         </div>
         <div id="enemy-content">
+          <div id="rush-bar" hidden>
+            <span id="rush-status"></span>
+            <button data-action="leave-rush">Leave</button>
+          </div>
           <div id="enemy-header">
             <div id="enemy-level"></div>
             <div id="enemy-name">The dungeon waits</div>
@@ -243,6 +247,7 @@
       <button class="stab-btn" data-stab="loot">Loot<span id="stab-loot-badge" class="stab-badge" hidden></span></button>
       <button class="stab-btn" data-stab="prestige">Renown<span id="stab-prestige-badge" class="stab-badge" hidden></span></button>
       <button class="stab-btn" data-stab="guild">Guild<span id="stab-guild-badge" class="stab-badge" hidden></span></button>
+      <button class="stab-btn" data-stab="rush" hidden>Rush</button>
       <button class="stab-btn" data-stab="feats">Feats<span id="stab-feats-badge" class="stab-badge" hidden></span></button>
     </nav>
 
@@ -309,6 +314,11 @@
     <section id="guild-hall-panel">
       <h2>Guild Hall</h2>
       <div id="guild-hall-items"></div>
+    </section>
+
+    <section id="rush-panel" class="rush-locked">
+      <h2>Boss Rush</h2>
+      <div id="rush-content"></div>
     </section>
 
     <section id="feats-panel">
