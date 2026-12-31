@@ -4,6 +4,10 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.71.1 — 2026-12-31
+
+- Fixed: on phones, the enemy's picture filled the Upgrade, Renown and Guild tabs and pushed everything else off the side
+
 ## v2.71.0 — 2026-12-31
 
 - Boss rush: from dungeon 3, a Rush tab (on phones, under Renown) sends the party against bosses back to back, each a floor deeper, with no healing between them beyond the usual. It opens once a run has reached floor 20

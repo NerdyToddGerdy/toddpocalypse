@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.71.0";
+export const VERSION = "v2.71.1";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,11 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.71.1",
+    date: "2026-12-31",
+    changes: ["Fixed: on phones, the enemy's picture filled the Upgrade, Renown and Guild tabs and pushed everything else off the side"],
+  },
   {
     version: "v2.71.0",
     date: "2026-12-31",
