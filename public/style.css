@@ -509,6 +509,7 @@ header h1 {
     margin-bottom: 4px;
 }
 
+a.profile-menu-item { display: block; box-sizing: border-box; text-decoration: none; }
 .profile-menu-item:hover { background: rgba(255,255,255,0.08); }
 
 #settings-open-btn {
@@ -802,7 +803,7 @@ main {
 #enemy-name {
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--danger);
+    color: color-mix(in srgb, var(--danger) 60%, var(--parchment));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1136,7 +1137,7 @@ main {
     align-self: center;
 }
 
-.char-dps { font-size: 0.95rem; color: var(--torch-mid); font-weight: 700; cursor: help; }
+.char-dps { font-size: 0.95rem; color: color-mix(in srgb, var(--torch-mid) 60%, var(--parchment)); font-weight: 700; cursor: help; }
 
 .guild-preview {
     font-size: 0.68rem;
@@ -2505,7 +2506,7 @@ main {
         padding: 0 12px;
         font-size: 0.82rem;
         font-weight: 600;
-        color: var(--hp);
+        color: var(--parchment);
     }
     #mobile-party-hp-bar.hp-low #mobile-party-hp-fill {
         background: linear-gradient(90deg, var(--danger), color-mix(in srgb, var(--danger) 55%, #fff));
@@ -6034,12 +6035,12 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
 .gear-loot-pick-name    { font-size: 0.8rem; font-weight: 600; flex: 1; min-width: 0; }
 .gear-loot-pick-stat    { font-size: 0.68rem; color: var(--hp); flex-shrink: 0; white-space: nowrap; }
 
-/* ── Pixel sprites (16x16.png) ───────────────────────────────────────────── */
+/* ── Pixel sprites (16x16.webp) ──────────────────────────────────────────── */
 .spr {
   display: inline-block;
   width: 16px;
   height: 16px;
-  background-image: url('16x16.png');
+  background-image: url('16x16.webp');
   background-repeat: no-repeat;
   image-rendering: pixelated;
   vertical-align: -3px;
@@ -6212,7 +6213,7 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
     /* Ink on paper: flip the tokens, so every rule written for a dark ground
        inside the card reads correctly without being rewritten. */
     --parchment: var(--ink);
-    --parchment-dim: var(--ink-soft);
+    --parchment-dim: #41352a;  /* deeper than --ink-soft: the sheet shows darker than --parchment-2 */
     --torch-mid: #8a3412;  /* deep ember: 5.1:1 on --parchment-2 */
     --gold: #8a6420;
     color: var(--ink);
@@ -7449,3 +7450,6 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
     .header-avatar-label { display: none; }
     #header-avatar-btn { padding: 4px; }
 }
+
+/* What the game is, for someone who has just arrived. */
+#creation-box .what { margin: 0 0 12px; font-size: 0.95rem; line-height: 1.4; text-align: center; text-wrap: balance; }

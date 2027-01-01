@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GerdQuest: Idle Depths</title>
-  <meta name="description" content="An idle dungeon crawler in the GerdQuest series. Your party fights on its own; you choose the gear, the upgrades and how deep to go." />
+  <title>GerdQuest: Idle Depths, Free Idle Dungeon RPG</title>
+  <link rel="canonical" href="https://nerdytoddgerdy.github.io/toddpocalypse/">
+  <meta name="description" content="A free idle dungeon crawler in your browser. Your party fights on its own; you choose the gear, the upgrades and how deep to go." />
   <meta name="theme-color" content="#0a0807" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <meta property="og:site_name" content="Nerdy Gerdy Games">
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="GerdQuest: Idle Depths" />
-  <meta property="og:description" content="An idle dungeon crawler. Your party fights on its own; you choose the gear, the upgrades and how deep to go." />
+  <meta property="og:title" content="GerdQuest: Idle Depths, Free Idle Dungeon RPG" />
+  <meta property="og:description" content="A free idle dungeon crawler in your browser. Your party fights on its own; you choose the gear, the upgrades and how deep to go." />
   <meta property="og:url" content="https://nerdytoddgerdy.github.io/toddpocalypse/" />
   <meta property="og:image" content="https://nerdytoddgerdy.github.io/toddpocalypse/social-card.png" />
   <meta property="og:image:width" content="1200" />
@@ -22,6 +24,15 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="favicon-64.png" type="image/png" sizes="64x64" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "GerdQuest: Idle Depths",
+    "url": "https://nerdytoddgerdy.github.io/toddpocalypse/",
+    "description": "An idle dungeon crawler. Your party fights on its own; you pick the gear, the upgrades and how deep to go."
+  }
+  </script>
 </head>
 <body>
 <!-- The soft blur behind mythic-and-up segments on the hero tokens' gear rings. -->
@@ -33,6 +44,7 @@
 <div id="creation-overlay">
   <div id="creation-box">
     <h2 class="wordmark"><small>GerdQuest</small> Idle Depths</h2>
+    <p class="what">An idle dungeon crawler. Your party fights on its own; you pick the gear, the upgrades and how deep to go. Saved in this browser; signing in is optional.</p>
 
     <!-- shown when a save exists -->
     <div id="save-section">
@@ -105,6 +117,7 @@
       <button class="profile-menu-item" data-action="open-settings-modal">⚙ Settings</button>
       <button class="profile-menu-item" data-action="open-about-modal"><span class="spr spr-book" aria-hidden="true"></span> About</button>
       <button class="profile-menu-item" data-action="open-hall-of-fame-modal"><span class="spr spr-trophy" aria-hidden="true"></span> Hall of Fame</button>
+      <a class="profile-menu-item" href="https://nerdygerdy.net/">More from Nerdy Gerdy</a>
       <button class="profile-menu-item retire-btn" data-action="retire-hero" id="retire-hero-btn" disabled><span class="spr spr-skull" aria-hidden="true"></span> Retire Hero</button>
       <div class="pdd-divider"></div>
       <div class="pdd-stats">
