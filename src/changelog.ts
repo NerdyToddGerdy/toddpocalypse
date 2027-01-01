@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.71.1";
+export const VERSION = "v2.72.0";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,11 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.72.0",
+    date: "2026-12-31",
+    changes: ["New start screen: a torchlit dungeon entrance, a portrait for each class, and locked classes say how many retirements they need. It links to more from Nerdy Gerdy too"],
+  },
   {
     version: "v2.71.1",
     date: "2026-12-31",

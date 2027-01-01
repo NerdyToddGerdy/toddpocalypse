@@ -74,6 +74,8 @@ data/          the game's tables as typed data (§6, #61) — classes, gear, ene
 - `frame_*.png`, `scene_*.png` — the tall and wide frames round a boss, one per name in
   `BOSS_TITLES`; ordinary enemies and elites have none, by the owner's decision. Generated: edit the art in `art/borders/` or the cuts in
   `scripts/scene-borders.py`, then run that script
+- `entrance_wide.svg`, `entrance_tall.svg`, `portrait_*.png` — the start screen's dungeon entrance and
+  class portraits. Generated: edit `scripts/start-screen-art.py`, then run it
 
 The palette is `src/ui/theme/tokens.css` (franchise bible §3, #52): the §3 tokens plus this title's
 local extensions. Use those names (`--bg-1`, `--parchment`, `--torch-mid`…), never raw hex.

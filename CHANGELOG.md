@@ -4,6 +4,10 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.72.0 — 2026-12-31
+
+- New start screen: a torchlit dungeon entrance, a portrait for each class, and locked classes say how many retirements they need. It links to more from Nerdy Gerdy too
+
 ## v2.71.1 — 2026-12-31
 
 - Fixed: on phones, the enemy's picture filled the Upgrade, Renown and Guild tabs and pushed everything else off the side

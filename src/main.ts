@@ -1410,6 +1410,7 @@ function showCreationOverlayForRetirement(state: GameStateDict): void {
   const firstUnlocked = picker.querySelector<HTMLButtonElement>(".class-btn:not([disabled])");
   picker.querySelectorAll(".class-btn").forEach(b => b.classList.remove("selected"));
   firstUnlocked?.classList.add("selected");
+  picker.querySelectorAll(".class-btn").forEach(b => b.setAttribute("aria-pressed", String(b === firstUnlocked)));
   ($("char-name-input") as HTMLInputElement).value = "";
   $("save-section").style.display = "none";
   $("new-game-section").style.display = "flex";
@@ -4344,6 +4345,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!btn || btn.disabled) return;
     document.querySelectorAll(".class-btn").forEach((b) => b.classList.remove("selected"));
     btn.classList.add("selected");
+    $("class-picker").querySelectorAll(".class-btn").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     updateClassDesc();
   });
 

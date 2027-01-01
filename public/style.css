@@ -1866,22 +1866,30 @@ main {
 #creation-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(14,14,20,0.96);
+    /* The dungeon entrance, drawn by scripts/start-screen-art.py. */
+    background: var(--bg-0) url("entrance_wide.svg") center top / cover no-repeat;
     display: none;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    z-index: 99;
+    overflow-y: auto;
+    padding: 12px;
+    z-index: 150; /* over the phone dock (100), which has nothing to do here */
 }
 
 #creation-box {
     background: var(--bg-1);
     border: 1px solid var(--gold);
     border-radius: 12px;
-    padding: 32px 36px;
-    width: 340px;
+    padding: 20px 28px;
+    width: 420px;
+    max-width: 100%;
+    /* Auto margins centre it, and still let a short screen scroll to the top. */
+    margin: auto;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
+    box-shadow: 0 0 0 4px var(--bg-0), 0 18px 48px rgba(0, 0, 0, 0.7);
 }
 
 #creation-box h2 {
@@ -2035,6 +2043,7 @@ main {
     padding: 8px 12px;
     outline: none;
     width: 100%;
+    min-height: 44px;
 }
 
 #char-name-input:focus { border-color: var(--torch-mid); }
@@ -2048,6 +2057,7 @@ main {
 
 .google-signin-btn {
     width: 100%;
+    min-height: 44px;
     padding: 10px;
     background: transparent;
     color: var(--parchment);
@@ -2068,6 +2078,36 @@ main {
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
 }
+
+/* Each class is a portrait over its name. The images are backgrounds, so a
+   player with a save never downloads them. */
+#class-picker .class-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 3px 5px;
+    border-width: 2px;
+}
+.class-portrait {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: clamp(64px, 12vh, 104px);
+    border-radius: 3px;
+    background: var(--bg-0) center 35% / cover no-repeat;
+    image-rendering: pixelated;
+    filter: brightness(0.65) saturate(0.8);
+}
+[data-class="fighter"] > .class-portrait { background-image: url("portrait_fighter.png"); }
+[data-class="rogue"]   > .class-portrait { background-image: url("portrait_rogue.png"); }
+[data-class="mage"]    > .class-portrait { background-image: url("portrait_mage.png"); }
+[data-class="paladin"] > .class-portrait { background-image: url("portrait_paladin.png"); }
+[data-class="ranger"]  > .class-portrait { background-image: url("portrait_ranger.png"); }
+[data-class="druid"]   > .class-portrait { background-image: url("portrait_druid.png"); }
+.class-btn:hover:not(:disabled) > .class-portrait,
+.class-btn.selected > .class-portrait { filter: none; }
+#class-picker .class-btn.selected { box-shadow: 0 0 14px color-mix(in srgb, var(--torch-mid) 60%, transparent); }
 
 #party-class-picker {
     display: flex;
@@ -2512,8 +2552,6 @@ main {
         min-width: 0;
         text-align: center;
     }
-
-    #creation-box { width: min(340px, 92vw); }
 
     #party-cards { grid-template-columns: 1fr; }
 
@@ -3147,7 +3185,7 @@ footer {
 
 #version-btn:hover { color: var(--parchment-dim); }
 
-#privacy-link, #home-link {
+#privacy-link, #home-link, #start-home-link {
     color: var(--gold);
     font-size: 0.7rem;
     text-decoration: none;
@@ -3155,7 +3193,16 @@ footer {
     padding: 4px 8px;
     transition: color 0.15s;
 }
-#privacy-link:hover, #home-link:hover { color: var(--parchment-dim); }
+#privacy-link:hover, #home-link:hover, #start-home-link:hover { color: var(--parchment-dim); }
+
+/* The footer and Settings links are out of reach while the start screen is up. */
+#start-home-link {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -6px 0;
+}
 
 #settings-home-link { display: inline-block; padding: 6px 0; color: var(--gold); }
 #settings-home-link:hover { color: var(--parchment-dim); }
@@ -5498,6 +5545,52 @@ footer {
 /* ── Locked class buttons ──────────────────────────────────────────────────── */
 .class-btn.locked-class { opacity: 0.38; cursor: not-allowed; }
 .class-btn.locked-class:hover { border-color: var(--gold); color: var(--parchment-dim); }
+
+/* On the start screen only the portrait is dimmed, so how to unlock stays readable. */
+#class-picker .class-btn.locked-class { opacity: 1; border-style: dashed; }
+#class-picker .class-btn.locked-class::after {
+    content: attr(data-unlock);
+    font-family: var(--font-body), serif;
+    font-size: 0.7rem;
+    font-weight: 400;
+    line-height: 1.25;
+}
+.locked-class > .class-portrait { filter: grayscale(1) brightness(0.55); }
+/* A padlock: the shackle, then the body. The filter above greys it too. */
+.locked-class > .class-portrait::before,
+.locked-class > .class-portrait::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translateX(-50%);
+}
+.locked-class > .class-portrait::before {
+    width: 16px;
+    height: 16px;
+    margin-top: -18px;
+    border: 3px solid #fff;
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+}
+.locked-class > .class-portrait::after {
+    width: 26px;
+    height: 20px;
+    margin-top: -3px;
+    background: #fff;
+    border-radius: 3px;
+    box-shadow: 0 0 0 2px #000;
+}
+
+/* ── Start screen on tall screens: the torches stand above the box ── */
+@media (max-aspect-ratio: 1/1) {
+    #creation-overlay { background-image: url("entrance_tall.svg"); padding: 8px; }
+    /* Sit at the foot of the screen so the doorway shows overhead. */
+    #creation-box { margin: auto auto 0; padding: 14px 16px; gap: 8px; }
+    #new-game-section { gap: 8px; }
+    .class-portrait { height: clamp(56px, 9vh, 104px); }
+    .creation-divider { margin: 0; }
+}
 
 /* ── Hall of Fame modal ────────────────────────────────────────────────────── */
 #hall-of-fame-modal, #retire-confirm-modal, #return-town-modal {

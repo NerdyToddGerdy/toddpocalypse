@@ -47,18 +47,19 @@
       <input id="char-name-input" type="text" maxlength="20" placeholder="Hero" autocomplete="off" />
       <div id="class-label">Class</div>
       <div id="class-picker">
-        <button class="class-btn selected" data-class="fighter"><span class="spr spr-sword" aria-hidden="true"></span> Fighter</button>
-        <button class="class-btn" data-class="rogue"><span class="spr spr-dagger" aria-hidden="true"></span> Rogue</button>
-        <button class="class-btn" data-class="mage"><span class="spr spr-orb" aria-hidden="true"></span> Mage</button>
-        <button class="class-btn locked-class" data-class="paladin" data-unlock="Retire 1 time" disabled title="Retire 1 time to unlock"><span class="spr spr-shield" aria-hidden="true"></span> Paladin</button>
-        <button class="class-btn locked-class" data-class="ranger" data-unlock="Retire 2 times" disabled title="Retire 2 times to unlock"><span class="spr spr-bow" aria-hidden="true"></span> Ranger</button>
-        <button class="class-btn locked-class" data-class="druid" data-unlock="Retire 3 times" disabled title="Retire 3 times to unlock"><span class="spr spr-herb" aria-hidden="true"></span> Druid</button>
+        <button class="class-btn selected" data-class="fighter" aria-pressed="true"><span class="class-portrait" aria-hidden="true"></span><span class="class-name">Fighter</span></button>
+        <button class="class-btn" data-class="rogue" aria-pressed="false"><span class="class-portrait" aria-hidden="true"></span><span class="class-name">Rogue</span></button>
+        <button class="class-btn" data-class="mage" aria-pressed="false"><span class="class-portrait" aria-hidden="true"></span><span class="class-name">Mage</span></button>
+        <button class="class-btn locked-class" data-class="paladin" aria-pressed="false" data-unlock="Retire 1 time" disabled title="Retire 1 time to unlock"><span class="class-portrait" aria-hidden="true"></span><span class="class-name">Paladin</span></button>
+        <button class="class-btn locked-class" data-class="ranger" aria-pressed="false" data-unlock="Retire 2 times" disabled title="Retire 2 times to unlock"><span class="class-portrait" aria-hidden="true"></span><span class="class-name">Ranger</span></button>
+        <button class="class-btn locked-class" data-class="druid" aria-pressed="false" data-unlock="Retire 3 times" disabled title="Retire 3 times to unlock"><span class="class-portrait" aria-hidden="true"></span><span class="class-name">Druid</span></button>
       </div>
       <div id="class-desc"></div>
       <button id="start-btn">Begin Adventure</button>
       <div class="creation-divider">or</div>
       <button id="cloud-signin-btn" class="google-signin-btn">☁ Sign in with Google</button>
     </div>
+    <a href="https://nerdygerdy.net/" id="start-home-link">More from Nerdy Gerdy</a>
   </div>
 </div>
 
