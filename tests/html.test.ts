@@ -188,7 +188,7 @@ describe("buildLootOddsHTML", () => {
   const odds = {
     drop: { parts: [{ label: "Base", value: 0.45 }, { label: "Dungeon 2", value: 0.05 }], cap: 0.75, total: 0.5, capped: false },
     effective_level: 8,
-    quality_boost_chance: 0,
+    quality_boost_chance: 0, grudge_chance: 0, grudge_floor: 3,
     quality: { common: 0.6, fine: 0.3, rare: 0.004, epic: 0 } as Record<string, number>,
   };
   const html = buildLootOddsHTML(odds, 3);

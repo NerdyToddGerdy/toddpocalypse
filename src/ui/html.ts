@@ -37,6 +37,7 @@ import {
   skillExtraHeroes,
   startingGoldForLevel,
   UPGRADE_EFFECTS,
+  GRUDGE_LEVELS,
 } from "../engine.js";
 import {
   autoSellThreshold,
@@ -607,6 +608,9 @@ export function buildLootOddsHTML(odds: LootOdds, floor: number): string {
       : "",
     odds.quality_boost_chance > 0
       ? `${formatOdds(odds.quality_boost_chance)} of drops roll 8 floors deeper (constellations).`
+      : "",
+    odds.grudge_chance > 0
+      ? `${formatOdds(odds.grudge_chance)} of drops roll ${GRUDGE_LEVELS} floors deeper: the party's grudge against floor ${odds.grudge_floor}, until its boss falls.`
       : "",
   ].filter(Boolean).map((n) => `<p class="odds-note">${n}</p>`).join("");
   const qualityRows = [...QUAL].reverse()

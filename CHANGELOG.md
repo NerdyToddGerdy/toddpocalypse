@@ -4,6 +4,10 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.73.0 — 2027-01-01
+
+- Grudge: each time the party falls on its deepest floor, 3% more of its drops roll 4 floors deeper, up to 15%. It lasts until the party gets past that floor. The loot odds show it
+
 ## v2.72.2 — 2026-12-31
 
 - Fixed: a new enemy could show the last enemy's picture for a moment
