@@ -224,6 +224,14 @@ function applyTheme(theme: Theme): void {
   });
 }
 
+/** Opens or closes the start screen. While it's open, Tab and screen readers stay out of the game it covers. */
+function showStartScreen(open: boolean): void {
+  $("creation-overlay").style.display = open ? "flex" : "none";
+  document.querySelectorAll<HTMLElement>("body > header, body > main, body > footer, #hero-tokens, #mobile-tabs").forEach(el => {
+    el.inert = open;
+  });
+}
+
 /** Phones on the Party view give the enemy a wide stage; style.css switches the frames on the same query. */
 const WIDE_STAGE = "(max-width: 1023px) and (min-height: 501px)";
 
@@ -1431,7 +1439,7 @@ function showCreationOverlayForRetirement(state: GameStateDict): void {
   ($("char-name-input") as HTMLInputElement).value = "";
   $("save-section").style.display = "none";
   $("new-game-section").style.display = "flex";
-  $("creation-overlay").style.display = "flex";
+  showStartScreen(true);
   updateClassDesc();
 }
 
@@ -3971,7 +3979,7 @@ function welcomeBack(elapsedMs: number): void {
 
 /** Creates a fresh GameState, clears any existing save, and starts the 100ms game loop. */
 function startGame(name: string, characterClass: string): void {
-  $("creation-overlay").style.display = "none";
+  showStartScreen(false);
   switchLeftColSub("party");
   if (game?.needsHeroCreation) {
     const json = game.createHeroAfterRetirement(name, characterClass);
@@ -3995,7 +4003,7 @@ function continueGame(saved: GameStateDict): void {
     render(JSON.parse(game.respond()));
     return;
   }
-  $("creation-overlay").style.display = "none";
+  showStartScreen(false);
   game = GameState.fromDict(saved);
 
   if (saved.saved_at && saved.saved_at > 0) {
@@ -4353,7 +4361,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       $("save-section").style.display = "none";
       $("new-game-section").style.display = "flex";
-      $("creation-overlay").style.display = "flex";
+      showStartScreen(true);
       updateClassDesc();
     }
   });
