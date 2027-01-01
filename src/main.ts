@@ -1,4 +1,4 @@
-import { BOSS_TITLES } from "./data/enemies.js";
+import { BOSS_TITLES, ENEMY_NOUNS } from "./data/enemies.js";
 import {
   ACHIEVEMENTS,
   type AchievementUnlock,
@@ -236,6 +236,20 @@ function preloadFrames(): void {
 }
 
 /**
+ * Fetches every enemy's portrait once the page has settled, so the next enemy's picture is there
+ * with its name, and shows a portrait as soon as it has loaded.
+ */
+function preloadPortraits(): void {
+  const portrait = $("monster-portrait") as HTMLImageElement;
+  portrait.addEventListener("load", () => portrait.classList.remove("loading"));
+  const fetchAll = () => {
+    for (const noun of ENEMY_NOUNS) new Image().src = enemyPortraitSrc(noun);
+  };
+  if (document.readyState === "complete") fetchAll();
+  else window.addEventListener("load", fetchAll, { once: true });
+}
+
+/**
  * Loads the persisted theme, migrating retired ids, and applies it.
  * Falls back to {@link DEFAULT_THEME} when nothing valid is stored.
  */
@@ -388,6 +402,9 @@ function render(state: GameStateDict): void {
     const bossArrives = kind === "boss" && !lastPortraitKey.endsWith("|boss");
     lastPortraitKey = portraitKey;
     ($("monster-portrait") as HTMLImageElement).src = enemyPortraitSrc(enemy.name);
+    // An image keeps its old picture until the new one arrives. Blank beats the wrong monster.
+    const portrait = $("monster-portrait") as HTMLImageElement;
+    portrait.classList.toggle("loading", !portrait.complete);
     const frame = kind === "boss" ? bossFrame(enemy.name) : "";
     portraitWrap.dataset.frame = frame;
     for (const [id, art] of [["stage-frame-tall", "frame"], ["stage-frame-wide", "scene"]]) {
@@ -4185,6 +4202,7 @@ function initSetPieceHighlight(): void {
 
 document.addEventListener("DOMContentLoaded", () => {
   preloadFrames();
+  preloadPortraits();
   initTheme();
   initHeaderHeightVar();
   initDialogs();

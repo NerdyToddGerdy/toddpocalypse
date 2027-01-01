@@ -4,6 +4,10 @@
 
 All notable changes to **GerdQuest: Idle Depths**.
 
+## v2.72.2 — 2026-12-31
+
+- Fixed: a new enemy could show the last enemy's picture for a moment
+
 ## v2.72.1 — 2026-12-31
 
 - On computers, the top bar fits on one line and no longer runs off the right edge. Feats and news now pop up in the bottom corner, clear of the Upgrades tabs
