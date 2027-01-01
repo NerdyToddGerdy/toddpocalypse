@@ -7227,6 +7227,8 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
     -webkit-mask: radial-gradient(ellipse 50% 50%, #000 62%, transparent);
     mask: radial-gradient(ellipse 50% 50%, #000 62%, transparent);
 }
+/* The next enemy's picture is still on its way: show none, not the last enemy's. */
+#monster-portrait.loading { opacity: 0; }
 #monster-portrait.struck { animation: struck 0.16s ease-out; }
 @keyframes struck {
     30% { transform: translateY(-4px) scale(1.05); filter: brightness(2.4); }

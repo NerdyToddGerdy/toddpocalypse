@@ -718,6 +718,17 @@ describe("steady enemy panel", () => {
   });
 });
 
+describe("the enemy's picture matches its name", () => {
+  it("hides the last enemy's picture until the new one has loaded", () => {
+    expect(mainTs).toMatch(/classList\.toggle\("loading", !portrait\.complete\)/);
+    expect(bodiesFor("#monster-portrait.loading").join(";")).toMatch(/opacity:\s*0/);
+  });
+
+  it("fetches every enemy's picture ahead of time", () => {
+    expect(mainTs).toMatch(/for \(const noun of ENEMY_NOUNS\) new Image\(\)\.src = enemyPortraitSrc\(noun\)/);
+  });
+});
+
 describe("steady enemy panel: rows that used to grow", () => {
   // Each enrage stack stacked a new 6px strip under the bar, growing the panel.
   it("draws enrage stacks along the bar's bottom edge, not under it", () => {
