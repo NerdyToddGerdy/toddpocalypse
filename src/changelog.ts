@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.72.0";
+export const VERSION = "v2.72.1";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,11 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.72.1",
+    date: "2026-12-31",
+    changes: ["On computers, the top bar fits on one line and no longer runs off the right edge. Feats and news now pop up in the bottom corner, clear of the Upgrades tabs"],
+  },
   {
     version: "v2.72.0",
     date: "2026-12-31",

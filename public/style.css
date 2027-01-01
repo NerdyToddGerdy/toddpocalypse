@@ -7431,3 +7431,21 @@ main[data-left-sub="stars"] #party-panel { display: none !important; }
 @media (max-width: 1023px) {
     #run-end-card + #rush-panel { margin-bottom: 14px; }
 }
+
+/* The top bar on a desktop: the wordmark keeps to one line and nothing runs off the right edge. */
+@media (min-width: 1024px) {
+    header { gap: 18px; padding-inline: 20px; }
+    .wordmark { flex-shrink: 0; }
+    .wordmark-text { white-space: nowrap; }
+    #stats-bar { flex: 1 1 auto; justify-content: flex-end; gap: 8px 16px; min-width: 0; }
+    #stat-gold { min-width: 4ch; }
+    #header-avatar-area { gap: 8px; }
+    /* Feats and news rise from the bottom corner, clear of the Upgrades tabs. */
+    #achievement-toast-container { top: auto; bottom: 20px; flex-direction: column-reverse; }
+}
+@media (min-width: 1024px) and (max-width: 1439px) {
+    header h1 { font-size: 1.2rem; letter-spacing: 1px; }
+    #stats-bar { font-size: 0.82rem; gap: 6px 12px; }
+    .header-avatar-label { display: none; }
+    #header-avatar-btn { padding: 4px; }
+}
