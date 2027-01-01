@@ -1,5 +1,5 @@
 /** Current game version string, displayed in the footer version button. */
-export const VERSION = "v2.72.2";
+export const VERSION = "v2.73.0";
 
 /** A single version's release notes. */
 export interface ChangelogEntry {
@@ -13,6 +13,11 @@ export interface ChangelogEntry {
 
 /** Full changelog ordered newest-first, rendered in the changelog modal. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "v2.73.0",
+    date: "2027-01-01",
+    changes: ["Grudge: each time the party falls on its deepest floor, 3% more of its drops roll 4 floors deeper, up to 15%. It lasts until the party gets past that floor. The loot odds show it"],
+  },
   {
     version: "v2.72.2",
     date: "2026-12-31",

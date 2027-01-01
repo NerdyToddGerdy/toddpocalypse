@@ -78,6 +78,16 @@ export const DROP_CHANCE = 0.45;
 export const DROP_CHANCE_CAP = 0.75;
 /** How many floors deeper a constellation-boosted drop rolls its quality. */
 export const QUALITY_BOOST_LEVELS = 8;
+/**
+ * Each fall on the run's deepest floor adds this much chance of a better drop.
+ * Small on purpose: in simulated runs, 5% a fall at 8 floors deeper put the party
+ * 5 to 7 floors further on; these numbers put it one or two further.
+ */
+export const GRUDGE_PER_DEATH = 0.03;
+/** The most the grudge can add. */
+export const GRUDGE_CAP = 0.15;
+/** How many floors deeper a grudge drop rolls its quality: one quality tier. */
+export const GRUDGE_LEVELS = 4;
 
 /** One line of the Return to Town summary: a stable key for tests, and the words shown. */
 export interface SummaryLine { key: string; label: string }
@@ -115,6 +125,9 @@ export interface LootOdds {
   drop: DropChanceBreakdown;
   effective_level: number;
   quality_boost_chance: number;
+  /** Chance a drop rolls GRUDGE_LEVELS deeper, and the floor the grudge is held against. */
+  grudge_chance: number;
+  grudge_floor: number;
   quality: Record<string, number>;
 }
 
@@ -1002,15 +1015,44 @@ export class GameState {
     return { parts, cap: DROP_CHANCE_CAP, total: Math.min(DROP_CHANCE_CAP, raw), capped: raw > DROP_CHANCE_CAP };
   }
 
+  /**
+   * The grudge: falls on the floor the party can't get past improve its drops.
+   * Only the run's deepest floor counts, so getting past it clears the grudge, and
+   * falls on easier floors neither add to it nor clear it.
+   */
+  grudgeChance(): number {
+    return Math.min(GRUDGE_CAP, (this.deathFloors[this.highestLevel] ?? 0) * GRUDGE_PER_DEATH);
+  }
+
+  /** The chances that an ordinary or elite drop rolls deeper: one or the other, never both. */
+  private deeperRollChances(): { constellations: number; grudge: number } {
+    const constellations = Math.min(1, this.constellationBonuses.lootQualityBonus / 100);
+    return { constellations, grudge: Math.min(1 - constellations, this.grudgeChance()) };
+  }
+
+  /** How many floors deeper than its own floor the next drop rolls. */
+  private rollDeeperLevels(): number {
+    const { constellations, grudge } = this.deeperRollChances();
+    if (constellations + grudge <= 0) return 0;
+    const roll = this.rng();
+    if (roll < constellations) return QUALITY_BOOST_LEVELS;
+    return roll < constellations + grudge ? GRUDGE_LEVELS : 0;
+  }
+
   /** The current floor's loot table: drop chance and the odds of each quality (#74). */
   lootOdds(): LootOdds {
     const effectiveLevel = this.dungeonLevel + this.dungeonIndex * 5;
-    const boost = Math.min(1, this.constellationBonuses.lootQualityBonus / 100);
-    const odds = qualityOdds(effectiveLevel, boost, QUALITY_BOOST_LEVELS);
+    const { constellations, grudge } = this.deeperRollChances();
+    const plain = qualityOdds(effectiveLevel);
+    const grudged = qualityOdds(effectiveLevel + GRUDGE_LEVELS);
+    const odds = qualityOdds(effectiveLevel, constellations, QUALITY_BOOST_LEVELS)
+      .map((p, i) => p + grudge * (grudged[i] - plain[i]));
     return {
       drop: this.dropChanceBreakdown(),
       effective_level: effectiveLevel,
-      quality_boost_chance: boost,
+      quality_boost_chance: constellations,
+      grudge_chance: grudge,
+      grudge_floor: this.highestLevel,
       quality: Object.fromEntries(QUAL.map((q, i) => [q, odds[i]])),
     };
   }
@@ -2725,6 +2767,7 @@ export class GameState {
       this.dungeonLevel += 1;
       this.floorKills = 0;
       if (this.dungeonLevel > this.highestLevel) {
+        if (this.grudgeChance() > 0) this.addLog(`The grudge against floor ${this.highestLevel} is settled.`);
         this.highestLevel = this.dungeonLevel;
         this.syncSmartSeller();
       }
@@ -2741,9 +2784,7 @@ export class GameState {
       const dropChance = this.dropChanceBreakdown().total;
       if ((this.enemy.isElite || this.rng() < dropChance) && this.lootPool.length < this.lootMax) {
         const effectiveLevel = this.dungeonLevel + this.dungeonIndex * 5;
-        const lootCb = this.constellationBonuses;
-        const qualityBoost = (lootCb.lootQualityBonus > 0 && this.rng() < lootCb.lootQualityBonus / 100) ? QUALITY_BOOST_LEVELS : 0;
-        const drop = getItem(undefined, effectiveLevel + qualityBoost, this.rng);
+        const drop = getItem(undefined, effectiveLevel + this.rollDeeperLevels(), this.rng);
         this.lootPool.push(drop);
         if (drop.quality === "divine") this.lifetimeDivine = 1;
         else if (QUAL.indexOf(drop.quality as typeof QUAL[number]) >= QUAL.indexOf("legendary")) this.lifetimeLegendary = 1;
@@ -2800,6 +2841,9 @@ export class GameState {
     // Plain about what a wipe costs and keeps (§4: don't soften death; state the mechanic).
     const msg = `The party falls on floor ${this.dungeonLevel}. It wakes on floor ${this.checkpointLevel} — gear, gold and levels kept.`;
     this.addLog(msg);
+    if (this.dungeonLevel === this.highestLevel) {
+      this.addLog(`Grudge against floor ${this.highestLevel}: ${Math.round(this.grudgeChance() * 100)}% of drops roll ${GRUDGE_LEVELS} floors deeper until its boss falls.`);
+    }
     this.dungeonLevel = this.checkpointLevel;
     this.lifetimeKills += this.kills; // the run's count restarts; the lifetime total must not
     this.kills = 0;
